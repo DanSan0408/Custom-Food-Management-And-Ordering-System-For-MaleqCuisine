@@ -1,0 +1,4 @@
+node_modules/
+*.env
+keyes.env
+backend/keyes.env

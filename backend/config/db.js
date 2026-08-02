@@ -1,12 +1,25 @@
 const mysql = require('mysql2/promise');
 require('dotenv').config({ path: './keyes.env' }); // Ensure the path is correct from the root
 
+// Check if we have the DB URL
+if (!process.env.DATABASE_URL) {
+    console.error("FATAL: DATABASE_URL environment variable is missing.");
+    process.exit(1);
+}
+
 const pool = mysql.createPool({
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
+    uri: process.env.DATABASE_URL, // Use the full Aiven connection string
+    waitForConnections: true,
+    connectionLimit: 5, // Keep this low for Vercel Serverless (Aiven free tier limits total connections)
+    queueLimit: 0,
+    enableKeepAlive: true, // Important for serverless
+    keepAliveInitialDelay: 0,
+    ssl: {
+        rejectUnauthorized: false // CRITICAL: Aiven requires SSL, but rejectUnauthorized must be false to avoid cert errors in serverless
+    }
 });
+
+// ... rest of your db.js remains exactly the same ..
 
 async function ensureDashboardTables() {
     await pool.query(`

@@ -1,0 +1,21 @@
+{
+  "name": "maleqcuisine",
+  "version": "1.0.0",
+  "description": "> A modern, full-stack restaurant management and ordering system built with **React**, **Node.js**, **Express**, and **MySQL**. This platform features a dynamic customer ordering interface and a comprehensive administrative dashboard for real-time menu management, order tracking, and custom promotional widgets.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DanSan0408/MaleqCuisine.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/DanSan0408/MaleqCuisine/issues"
+  },
+  "homepage": "https://github.com/DanSan0408/MaleqCuisine#readme"
+}
