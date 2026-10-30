@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { OrderContext } from '../context/OrderContext';
+import { useCallback, useState, useEffect, useContext } from 'react';
+import { OrderContext } from '../context/orderContextValue';
 import MenuSelector from './MenuSelector';
 import axios from 'axios';
 
@@ -11,11 +11,8 @@ export default function PickupFlow() {
     
     const { selectedBranch, setSelectedBranch, setCurrentStep } = useContext(OrderContext);
 
-    useEffect(() => {
-        fetchBranches();
-    }, []);
 
-    const fetchBranches = async () => {
+    const fetchBranches = useCallback(async () => {
         try {
             setLoading(true);
             const response = await axios.get('http://localhost:5000/api/orders/branches');
@@ -27,7 +24,14 @@ export default function PickupFlow() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        // Starting the request also sets its loading or authentication state.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        fetchBranches();
+    }, [fetchBranches]);
+
 
     const handleSelectBranch = (branchId) => {
         setSelectedBranch(branchId);

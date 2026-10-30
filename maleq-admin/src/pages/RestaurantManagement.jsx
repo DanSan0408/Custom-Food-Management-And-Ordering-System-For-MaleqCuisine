@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import axios from 'axios';
 
 export default function RestaurantManagement() {
@@ -18,11 +18,8 @@ export default function RestaurantManagement() {
 
     const token = localStorage.getItem('accessToken');
 
-    useEffect(() => {
-        fetchBranches();
-    }, []);
 
-    const fetchBranches = async () => {
+    const fetchBranches = useCallback(async () => {
         try {
             setLoading(true);
             const response = await axios.get('http://localhost:5000/api/admin/branches', {
@@ -36,7 +33,14 @@ export default function RestaurantManagement() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [token]);
+
+    useEffect(() => {
+        // Starting the request also sets its loading or authentication state.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        fetchBranches();
+    }, [fetchBranches]);
+
 
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -94,7 +98,7 @@ export default function RestaurantManagement() {
                     { headers: { 'Authorization': `Bearer ${token}` } }
                 );
                 fetchBranches();
-            } catch (err) {
+            } catch {
                 setError('Failed to delete branch');
             }
         }

@@ -6,7 +6,9 @@ const db = require('./config/db');
 const deliverySessions = require('./utils/deliverySessions');
 
 const app = express();
-app.use(cors());
+const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map(value => value.trim());
+app.use(cors({ origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)) }));
+app.use((req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); res.set('Referrer-Policy', 'no-referrer'); next(); });
 app.use(express.json()); // parses application/json
 
 // Serve static files for uploads
@@ -40,6 +42,7 @@ async function startServer() {
             await db.ensureOrderTables();
         }
 
+        await paymentController.migrateReceipts();
         app.listen(PORT, () => {
             console.log(`Server is running on port ${PORT}.`);
             // Run cleanup once on startup and then every 24 hours

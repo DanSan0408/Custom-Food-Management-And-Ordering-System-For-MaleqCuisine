@@ -20,14 +20,14 @@ exports.login = async (req, res) => {
         const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [normalizedEmail]);
 
         if (users.length === 0) {
-            return res.status(404).json({ message: "User not found." });
+            return res.status(401).json({ message: 'Invalid email or password.' });
         }
 
         const user = users[0];
         const passwordIsValid = bcrypt.compareSync(password, user.password);
 
         if (!passwordIsValid) {
-            return res.status(401).json({ message: "Invalid Password!" });
+            return res.status(401).json({ message: 'Invalid email or password.' });
         }
 
         const token = signAccessToken(user);

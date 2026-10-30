@@ -1,6 +1,6 @@
-import React, { useContext } from 'react';
+import { useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { OrderContext } from '../context/OrderContext';
+import { OrderContext } from '../context/orderContextValue';
 
 export default function OrderTypeModal() {
     const { setOrderType, setCurrentStep } = useContext(OrderContext);

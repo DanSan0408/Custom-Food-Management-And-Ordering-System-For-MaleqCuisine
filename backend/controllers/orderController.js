@@ -351,26 +351,18 @@ exports.createOrder = async (req, res) => {
             throw new Error('Booking time and number of guests (pax) are required for dine-in orders');
         }
 
+        if (!Array.isArray(items) || items.length > 50 || items.some(item => !Number.isSafeInteger(Number(item.menu_item_id)) || Number(item.menu_item_id) <= 0 || !Number.isSafeInteger(Number(item.quantity)) || Number(item.quantity) < 1 || Number(item.quantity) > 100 || (item.remarks && (typeof item.remarks !== 'string' || item.remarks.length > 255)))) {
+            throw new Error('Invalid order items');
+        }
+        if (typeof customerName !== 'string' || customerName.trim().length > 100 || typeof customerPhone !== 'string' || customerPhone.trim().length > 20 || (paymentMethod && !['gateway', 'qr_code', 'cash'].includes(paymentMethod))) throw new Error('Invalid customer details or payment method');
+
         // Check delivery session availability if delivery
         if (orderType === 'delivery') {
-            const [sessions] = await connection.query(
-                'SELECT current_orders, max_orders FROM delivery_sessions WHERE id = ?',
+            const [result] = await connection.query(
+                'UPDATE delivery_sessions SET current_orders = current_orders + 1 WHERE id = ? AND is_active = TRUE AND date >= CURDATE() AND current_orders < max_orders',
                 [deliverySessionId]
             );
-
-            if (sessions.length === 0) {
-                throw new Error('Delivery session not found');
-            }
-
-            if (sessions[0].current_orders >= sessions[0].max_orders) {
-                throw new Error('Delivery session is full');
-            }
-
-            // Increment session orders
-            await connection.query(
-                'UPDATE delivery_sessions SET current_orders = current_orders + 1 WHERE id = ?',
-                [deliverySessionId]
-            );
+            if (result.affectedRows !== 1) throw new Error('Delivery session is unavailable or full');
         }
 
         // Calculate totals

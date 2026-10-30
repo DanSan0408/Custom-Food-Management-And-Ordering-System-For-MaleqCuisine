@@ -2,18 +2,28 @@ import { useEffect, useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Layout from '../components/Layout';
-import { OrderContext } from '../context/OrderContext';
+import { OrderContext } from '../context/orderContextValue';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
 const ORDER_STATUS_STYLES = {
-    pending: 'bg-amber-100 text-amber-800 border border-amber-200',
-    preparing: 'bg-blue-100 text-blue-800 border border-blue-200',
-    ready: 'bg-green-100 text-green-800 border border-green-200',
-    completed: 'bg-slate-100 text-slate-700 border border-slate-200',
-    cancelled: 'bg-red-100 text-red-800 border border-red-200'
+    pending: 'bg-amber-50 text-amber-800 border-amber-200',
+    preparing: 'bg-orange-50 text-[#de4f02] border-orange-200',
+    ready: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    completed: 'bg-slate-100 text-slate-800 border-slate-200',
+    cancelled: 'bg-red-50 text-red-800 border-red-200'
 };
 
 function formatDate(value) {
-    return new Date(value).toLocaleString();
+    if (!value) return '';
+    const date = new Date(value);
+    return date.toLocaleDateString('en-MY', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
 }
 
 export default function CustomerOrders() {
@@ -26,7 +36,6 @@ export default function CustomerOrders() {
     useEffect(() => {
         const fetchUserOrders = async () => {
             const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
-            const phone = localStorage.getItem('lastOrderPhone');
             
             if (!token) {
                 navigate('/login');
@@ -34,38 +43,12 @@ export default function CustomerOrders() {
             }
 
             try {
-                // 1. Fetch authenticated orders directly linked to the user account
-                const authResponse = await axios.get('http://localhost:5000/api/orders/user-orders', {
+                const authResponse = await axios.get(`${API_BASE}/api/orders/user-orders`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
-                
-                let fetchedOrders = authResponse.data.orders || [];
-
-                // 2. Fetch by phone as a fallback to catch orders made before account linking or as a guest
-                if (phone) {
-                    try {
-                        const phoneResponse = await axios.post('http://localhost:5000/api/orders/track/by-phone', {
-                            phone: phone.trim()
-                        });
-                        const phoneOrders = phoneResponse.data.orders || [];
-                        
-                        // Merge and deduplicate by order ID
-                        const orderMap = new Map();
-                        fetchedOrders.forEach(o => orderMap.set(o.id, o));
-                        phoneOrders.forEach(o => orderMap.set(o.id, o));
-                        
-                        fetchedOrders = Array.from(orderMap.values());
-                        
-                        // Sort descending by created_at
-                        fetchedOrders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-                    } catch (phoneErr) {
-                        console.warn('Fallback phone fetch failed:', phoneErr);
-                    }
-                }
-
-                setOrders(fetchedOrders);
+                setOrders(authResponse.data.orders || []);
             } catch (err) {
-                setError(err.response?.data?.message || 'Failed to load your orders');
+                setError(err.response?.data?.message || 'Failed to load your past orders.');
             } finally {
                 setLoading(false);
             }
@@ -77,10 +60,18 @@ export default function CustomerOrders() {
     if (loading) {
         return (
             <Layout pageTitle="My Orders">
-                <div className="card-elevated p-8">
-                    <div className="animate-pulse">
-                        <div className="h-4 w-3/4 rounded-full bg-slate-200 mb-3" />
-                        <div className="h-4 w-1/2 rounded-full bg-slate-200" />
+                <div className="space-y-4">
+                    <div className="h-8 w-48 rounded-xl skeleton-shimmer" />
+                    <div className="card p-6 rounded-3xl border border-slate-200 space-y-4">
+                        {[1, 2, 3].map(n => (
+                            <div key={n} className="flex justify-between items-center py-3 border-b border-slate-100 last:border-0">
+                                <div className="space-y-2">
+                                    <div className="h-4 w-32 rounded skeleton-shimmer" />
+                                    <div className="h-3 w-48 rounded skeleton-shimmer" />
+                                </div>
+                                <div className="h-8 w-24 rounded-xl skeleton-shimmer" />
+                            </div>
+                        ))}
                     </div>
                 </div>
             </Layout>
@@ -89,76 +80,117 @@ export default function CustomerOrders() {
 
     return (
         <Layout pageTitle="My Orders">
-            {error && (
-                <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                    {error}
-                </div>
-            )}
-
-            {orders.length === 0 && !error ? (
-                <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 py-16 text-center">
-                    <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50">
-                        <span className="text-2xl">🧾</span>
+            <div className="space-y-6">
+                
+                {/* Header intro */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#de4f02]">Account Archive</span>
+                        <h1 className="font-display text-3xl font-black text-slate-900 mt-0.5">Your Meal History</h1>
+                        <p className="text-xs text-slate-500 font-medium mt-1">
+                            Review your recent orders, payment receipts, and live delivery status.
+                        </p>
                     </div>
-                    <p className="text-sm font-semibold text-slate-900">Nothing here yet</p>
-                    <p className="mt-1 text-sm text-slate-500">You have no previous orders.</p>
-                    <Link to="/customer/order" onClick={() => setCurrentStep('type')} className="mt-4 btn-base bg-orange-500 text-white hover:bg-orange-600">
-                        Start Ordering
+
+                    <Link
+                        to="/customer/order"
+                        onClick={() => setCurrentStep('type')}
+                        className="btn-base btn-primary text-xs py-2.5 px-4 rounded-xl self-start sm:self-auto font-bold"
+                    >
+                        + New Order
                     </Link>
                 </div>
-            ) : (
-                <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white card-elevated">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-slate-100 bg-slate-50">
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Order</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Type</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Status</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Date</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Total</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Payment</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Track</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {orders.map((order) => (
-                                <tr key={order.id} className="border-b border-slate-50 transition hover:bg-amber-50/50">
-                                    <td className="px-4 py-4 text-sm font-semibold text-slate-900">{order.order_number}</td>
-                                    <td className="px-4 py-4 text-sm capitalize text-slate-700">{order.order_type.replace('_', ' ')}</td>
-                                    <td className="px-4 py-4 text-sm text-slate-700">
-                                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${ORDER_STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-700 border border-slate-200'}`}>
-                                            {order.statusLabel}
-                                        </span>
-                                    </td>
-                                    <td className="px-4 py-4 text-sm text-slate-700">{formatDate(order.created_at)}</td>
-                                    <td className="px-4 py-4 text-sm font-bold text-slate-900">KD {Number(order.total).toFixed(2)}</td>
-                                    <td className="px-4 py-4 text-sm">
-                                        <div className="flex flex-col gap-1 items-start">
-                                            <span className="font-bold capitalize text-slate-900">{order.payment_method ? order.payment_method.replace('_', ' ') : 'Cash'}</span>
-                                            <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
-                                                order.payment_status === 'paid' ? 'bg-green-100 text-green-800' :
-                                                order.payment_status === 'pending_verification' ? 'bg-amber-100 text-amber-800' :
-                                                order.payment_status === 'failed' ? 'bg-red-100 text-red-800' :
-                                                'bg-slate-100 text-slate-700'
-                                            }`}>
-                                                {(order.payment_status || 'Pending').replace('_', ' ')}
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-4 text-sm text-slate-700">
-                                        <Link
-                                            to={order.tracking_token ? `/track-order/${order.tracking_token}` : '/track-order'}
-                                            className="btn-base border border-amber-300 bg-amber-50 text-amber-800 transition hover:border-amber-500 hover:bg-amber-100"
-                                        >
-                                            Track
-                                        </Link>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
+
+                {error && (
+                    <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                        {error}
+                    </div>
+                )}
+
+                {orders.length === 0 && !error ? (
+                    <div className="card p-12 sm:p-16 rounded-3xl border border-dashed border-slate-200 bg-white text-center space-y-4 max-w-xl mx-auto shadow-sm">
+                        <div className="w-16 h-16 rounded-3xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#de4f02] text-2xl mx-auto shadow-xs">
+                            🧾
+                        </div>
+                        <h3 className="font-display text-2xl font-black text-slate-900">No previous orders found</h3>
+                        <p className="text-xs text-slate-500 font-medium max-w-sm mx-auto leading-relaxed">
+                            Looks like you haven't placed an order with this account yet. Check out today's fresh specials and slow-simmered dishes!
+                        </p>
+                        <div className="pt-2">
+                            <Link
+                                to="/customer/order"
+                                onClick={() => setCurrentStep('type')}
+                                className="btn-base btn-primary text-xs py-3 px-6 rounded-2xl font-bold shadow-md"
+                            >
+                                Start First Order →
+                            </Link>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="card p-0 rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-xs">
+                                <thead>
+                                    <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                                        <th className="py-4 px-6">Ticket</th>
+                                        <th className="py-4 px-6">Fulfillment</th>
+                                        <th className="py-4 px-6">Status</th>
+                                        <th className="py-4 px-6">Date & Time</th>
+                                        <th className="py-4 px-6">Total</th>
+                                        <th className="py-4 px-6">Payment</th>
+                                        <th className="py-4 px-6 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 font-medium">
+                                    {orders.map((order) => (
+                                        <tr key={order.id} className="hover:bg-slate-50/50 transition-colors">
+                                            <td className="py-4 px-6 font-bold text-slate-900">
+                                                #{order.order_number}
+                                            </td>
+                                            <td className="py-4 px-6 capitalize text-slate-700">
+                                                {order.order_type.replace('_', ' ')}
+                                            </td>
+                                            <td className="py-4 px-6">
+                                                <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${ORDER_STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-800'}`}>
+                                                    {order.statusLabel || order.status}
+                                                </span>
+                                            </td>
+                                            <td className="py-4 px-6 text-slate-500">
+                                                {formatDate(order.created_at)}
+                                            </td>
+                                            <td className="py-4 px-6 font-black text-slate-900 tabular-num">
+                                                RM {Number(order.total).toFixed(2)}
+                                            </td>
+                                            <td className="py-4 px-6">
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="font-bold text-slate-800 capitalize">
+                                                        {order.payment_method ? order.payment_method.replace('_', ' ') : 'Cash'}
+                                                    </span>
+                                                    <span className={`text-[10px] font-bold uppercase tracking-wider ${
+                                                        order.payment_status === 'paid' ? 'text-emerald-700' :
+                                                        order.payment_status === 'failed' ? 'text-red-700' : 'text-amber-700'
+                                                    }`}>
+                                                        {(order.payment_status || 'Pending').replace('_', ' ')}
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td className="py-4 px-6 text-right">
+                                                <Link
+                                                    to={order.tracking_token ? `/track-order/${order.tracking_token}` : '/track-order'}
+                                                    className="btn-base text-xs py-1.5 px-3 bg-orange-50 text-[#de4f02] hover:bg-[#de4f02] hover:text-white rounded-xl transition-colors font-bold inline-flex"
+                                                >
+                                                    Track Live →
+                                                </Link>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                )}
+
+            </div>
         </Layout>
     );
 }

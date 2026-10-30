@@ -1,107 +1,180 @@
-import React, { useEffect, useState, useContext } from 'react';
+import { useCallback, useEffect, useRef, useState, useContext } from 'react';
 import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
-import { OrderContext } from '../context/OrderContext';
+import { OrderContext } from '../context/orderContextValue';
+import { landingDefaults } from '../config/landingDefaults';
+import MalaysianCoastArt from './MalaysianCoastArt';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+
+const LEGACY_HERO_COPY = new Set([
+  'welcome to maleq cuisine',
+  'good food',
+  'great moments',
+  'good food great moments',
+  'pull up a chair bring your appetite and find something delicious to share',
+  'order your way',
+  'explore the menu',
+  'made for sharing ✳ made for you'
+]);
+
+const resolveHeroCopy = (value, fallback) => {
+  const normalized = String(value || '').trim().toLowerCase().replace(/\p{P}/gu, ' ').replace(/\s+/g, ' ');
+  return normalized && !LEGACY_HERO_COPY.has(normalized) ? value : fallback;
+};
 
 // Helper function to construct full image URL
 const getImageUrl = (path) => {
   if (!path) return '';
-  if (path.startsWith('http')) return path; // Already a full URL
-  if (path.startsWith('/uploads/')) return `${API_BASE}${path}`; // Relative path needs API base
-  return path; // Return as-is if not an uploads path
+  if (path.startsWith('http')) return path;
+  if (path.startsWith('/uploads/')) return `${API_BASE}${path}`;
+  return path;
 };
 
-// Slideshow component
-function Slideshow({ images, editable = false, initialMode = 'fill', onModeChange }) {
+// 1. Editorial hero with configurable promotional photography
+function Slideshow({ images, editable = false, initialMode = 'fill', onModeChange, content = landingDefaults }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [imageMode, setImageMode] = useState(initialMode);
+  const [playing, setPlaying] = useState(() => content.autoplay !== false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const slides = images && images.length > 0 ? images : [
+    {
+      id: 'default-1',
+      image_url: null,
+      alt_text: 'Maleq Cuisine Signature Malaysian Feasts',
+      banner_theme: 'amber'
+    }
+  ];
 
   useEffect(() => {
-    if (images.length === 0) return;
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncPreference = () => setReducedMotion(mediaQuery.matches);
+    syncPreference();
+    mediaQuery.addEventListener?.('change', syncPreference);
+    return () => mediaQuery.removeEventListener?.('change', syncPreference);
+  }, []);
+
+  useEffect(() => {
+    if (slides.length < 2 || !playing || reducedMotion) return undefined;
     const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % images.length);
-    }, 3500); // Change image every 2.5 seconds
+      setCurrentIndex((prev) => (prev + 1) % slides.length);
+    }, (content.slideSeconds || 5) * 1000);
     return () => clearInterval(interval);
-  }, [images.length]);
+  }, [slides.length, playing, reducedMotion, content.slideSeconds]);
 
-  useEffect(() => {
-    setImageMode(initialMode === 'fit' ? 'fit' : 'fill');
-  }, [initialMode]);
+  const handlePrev = (e) => {
+    e.stopPropagation();
+    setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
+  };
 
-  if (images.length === 0) return null;
+  const handleNext = (e) => {
+    e.stopPropagation();
+    setCurrentIndex((prev) => (prev + 1) % slides.length);
+  };
 
   return (
-    <section className="overflow-hidden bg-slate-900 w-full">
-      <div className="relative h-[50vh] sm:h-[60vh] lg:h-[75vh] w-full">
-        {/* Images */}
-        {images.map((image, index) => (
-          <div
-            key={image.id}
-            className={`absolute inset-0 transition-opacity duration-1000 ${
-              index === currentIndex ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            <img
-              src={getImageUrl(image.image_url)}
-              alt={image.alt_text}
-              className={`h-full w-full ${imageMode === 'fit' ? 'object-contain' : 'object-cover'}`}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent pointer-events-none" />
-          </div>
-        ))}
-
-        {/* Fit / Fill toggle (admin only) */}
-        {editable && (
-          <div className="absolute right-4 top-4 z-10 flex overflow-hidden rounded-full border border-white/40 bg-black/30 backdrop-blur">
-            <button
-              type="button"
-              onClick={() => {
-                setImageMode('fit');
-                onModeChange?.('fit');
-              }}
-              className={`px-3 py-1 text-xs font-semibold transition ${imageMode === 'fit' ? 'bg-white text-slate-900' : 'text-white hover:bg-white/20'}`}
-              aria-label="Show slideshow image in fit mode"
-            >
-              Fit
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setImageMode('fill');
-                onModeChange?.('fill');
-              }}
-              className={`px-3 py-1 text-xs font-semibold transition ${imageMode === 'fill' ? 'bg-white text-slate-900' : 'text-white hover:bg-white/20'}`}
-              aria-label="Show slideshow image in fill mode"
-            >
-              Fill
-            </button>
-          </div>
-        )}
-
-        {/* Dot navigation */}
-        {images.length > 1 && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-            {images.map((_, index) => (
-              <button
-                key={index}
-                onClick={() => setCurrentIndex(index)}
-                className={`h-2.5 rounded-full transition-all duration-300 ${
-                  index === currentIndex ? 'w-8 bg-[#FEEC48] shadow-[0_0_8px_rgba(254,236,72,0.6)]' : 'w-2.5 bg-white/60 hover:bg-white/80'
+    <section className="maleq-landing-hero" aria-label="Featured promotions">
+      <div className="maleq-hero-frame">
+        <div className="maleq-hero-stage group">
+          {slides.map((slide, index) => {
+            const isActive = index === currentIndex % slides.length;
+            return (
+              <div
+                key={slide.id || index}
+                className={`maleq-hero-slide absolute inset-0 transition-opacity duration-700 ease-in-out ${
+                  isActive ? 'is-active opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'
                 }`}
-                aria-label={`Go to slide ${index + 1}`}
-              />
-            ))}
-          </div>
-        )}
+                aria-hidden={!isActive}
+              >
+                {slide.image_url ? (
+                  <img
+                    src={getImageUrl(slide.image_url)}
+                    alt={slide.alt_text || 'Promotional Banner'}
+                    className="maleq-hero-image w-full h-full object-cover transition-transform duration-1000 group-hover:scale-102"
+                    style={{ objectFit: imageMode === 'fit' ? 'contain' : 'cover' }}
+                  />
+                ) : (
+                  /* Decorative fallback artwork when no promotion image is configured */
+                  <div className="w-full h-full relative overflow-hidden bg-gradient-to-r from-[#153b43] via-[#236267] to-[#d17b52]">
+                    <MalaysianCoastArt className="maleq-coast-art" />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          <div className="maleq-hero-shade" aria-hidden="true" />
+
+          {/* Left Arrow Button */}
+          {slides.length > 1 && (
+            <button
+              type="button"
+              onClick={handlePrev}
+              className="maleq-hero-arrow maleq-hero-arrow-prev"
+              aria-label="Previous slide"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+          )}
+
+          {/* Right Arrow Button */}
+          {slides.length > 1 && (
+            <button
+              type="button"
+              onClick={handleNext}
+              className="maleq-hero-arrow maleq-hero-arrow-next"
+              aria-label="Next slide"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          )}
+
+          {/* Bottom Pill Indicators & Controls */}
+          {slides.length > 1 && (
+            <div className="maleq-hero-controls" aria-label="Promotion slideshow controls">
+              {slides.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setCurrentIndex(idx); }}
+                  className={`maleq-hero-indicator ${idx === currentIndex % slides.length ? 'is-active' : ''}`}
+                  aria-label={`Jump to slide ${idx + 1}`}
+                  aria-current={idx === currentIndex % slides.length ? 'true' : undefined}
+                />
+              ))}
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setPlaying(!playing); }}
+                className="maleq-hero-play"
+                aria-label={playing ? 'Pause' : 'Play'}
+                aria-pressed={playing}
+              >
+                {playing ? '⏸' : '▶'}
+              </button>
+            </div>
+          )}
+
+          {/* Admin Edit Controls if in Designer */}
+          {editable && (
+            <div className="maleq-slide-edit">
+              <button onClick={(e) => { e.stopPropagation(); setImageMode('fit'); onModeChange?.('fit'); }} className="px-3 py-1 bg-white text-slate-800 rounded text-xs font-bold shadow">Fit</button>
+              <button onClick={(e) => { e.stopPropagation(); setImageMode('fill'); onModeChange?.('fill'); }} className="px-3 py-1 bg-white text-slate-800 rounded text-xs font-bold shadow">Fill</button>
+            </div>
+          )}
+        </div>
+
       </div>
     </section>
   );
 }
 
-// Order Method Selection component
-function OrderMethodSelector() {
+// 2. Fulfillment options
+function OrderMethodSelector({ content = landingDefaults }) {
   const navigate = useNavigate();
   const { setOrderType, setCurrentStep } = useContext(OrderContext);
 
@@ -111,224 +184,413 @@ function OrderMethodSelector() {
     navigate('/customer/order');
   };
 
+  const methods = [
+    {
+      type: 'delivery',
+      title: content.deliveryTitle || 'Delivery',
+      description: content.deliveryDescription || 'Your favourites, brought to you.',
+      icon: (
+        <svg className="w-8 h-8 text-[#de4f02]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h2m-8 0a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4z" />
+        </svg>
+      )
+    },
+    {
+      type: 'pickup',
+      title: content.pickupTitle || 'Pickup',
+      description: content.pickupDescription || 'Order ahead and collect when ready.',
+      icon: (
+        <svg className="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+        </svg>
+      )
+    },
+    {
+      type: 'dine_in',
+      title: content.dineInTitle || 'Dine in',
+      description: content.dineInDescription || 'Take a seat and make yourself at home.',
+      icon: (
+        <svg className="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+      )
+    }
+  ];
+
   return (
-    <section className="py-20 lg:py-32 w-full px-4 sm:px-6 lg:px-10 max-w-[1400px] mx-auto text-center animate-fade-in-up stagger-2 relative">
-      {/* Decorative background blurs for bright airy feel */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-[#FFE77A]/20 rounded-full blur-3xl -z-10 pointer-events-none"></div>
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#FF9633]/10 rounded-full blur-3xl -z-10 pointer-events-none"></div>
-
-      <div className="flex flex-col items-center justify-center mb-16 w-full relative z-10">
-        <p className="text-sm font-bold uppercase tracking-[0.4em] text-[#DE4F02] mb-3">Order Online</p>
-        <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-slate-800 tracking-tight drop-shadow-sm">Choose Your Experience</h2>
-        <div className="w-24 h-1.5 bg-gradient-to-r from-[#FEEC48] via-[#FF9633] to-[#F57600] mx-auto rounded-full mt-6 shadow-sm"></div>
-      </div>
-      
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto px-2 relative z-10">
-        {/* Delivery Card */}
-        <button
-          onClick={() => handleSelectType('delivery')}
-          className="relative flex flex-col items-center justify-between p-8 md:p-10 rounded-[2rem] bg-white/70 backdrop-blur-xl border border-white shadow-[0_8px_32px_rgba(245,118,0,0.06)] transition-all duration-500 hover:shadow-[0_24px_64px_rgba(245,118,0,0.15)] hover:-translate-y-2 hover:border-[#F57600]/20 text-center group h-full overflow-hidden"
-        >
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-[#F57600]/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
-          
-          <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-[#FFE77A] to-[#FEEC48] text-[#DE4F02] group-hover:from-[#F57600] group-hover:to-[#DE4F02] group-hover:text-white transition-all duration-500 mb-8 shadow-sm group-hover:shadow-lg group-hover:scale-110">
-            <span className="text-4xl drop-shadow-sm">🚚</span>
-          </div>
-          <div className="relative z-10 flex flex-col h-full justify-between items-center w-full">
-            <div className="mb-8">
-              <h3 className="text-2xl font-black text-slate-800 mb-3 group-hover:text-[#DE4F02] transition-colors duration-300">Delivery</h3>
-              <p className="text-base font-medium text-slate-500 leading-relaxed group-hover:text-slate-600 transition-colors duration-300">
-                Get hot, fresh meals delivered straight to your doorstep. Fast and reliable service.
-              </p>
-            </div>
-            <span className="btn-base bg-white text-[#F57600] border-2 border-[#FFE77A]/50 group-hover:bg-gradient-to-r group-hover:from-[#F57600] group-hover:to-[#DE4F02] group-hover:border-transparent group-hover:text-white w-full transition-all duration-500 py-4 text-base font-bold rounded-full shadow-sm text-center transform group-hover:scale-105">
-              Select Delivery
-            </span>
-          </div>
-        </button>
-
-        {/* Pickup Card */}
-        <button
-          onClick={() => handleSelectType('pickup')}
-          className="relative flex flex-col items-center justify-between p-8 md:p-10 rounded-[2rem] bg-white/70 backdrop-blur-xl border border-white shadow-[0_8px_32px_rgba(245,118,0,0.06)] transition-all duration-500 hover:shadow-[0_24px_64px_rgba(245,118,0,0.15)] hover:-translate-y-2 hover:border-[#F57600]/20 text-center group h-full overflow-hidden"
-        >
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-[#FF9633]/15 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
-          
-          <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-[#FFE77A] to-[#FEEC48] text-[#DE4F02] group-hover:from-[#FF9633] group-hover:to-[#F57600] group-hover:text-white transition-all duration-500 mb-8 shadow-sm group-hover:shadow-lg group-hover:scale-110">
-            <span className="text-4xl drop-shadow-sm">🏪</span>
-          </div>
-          <div className="relative z-10 flex flex-col h-full justify-between items-center w-full">
-            <div className="mb-8">
-              <h3 className="text-2xl font-black text-slate-800 mb-3 group-hover:text-[#F57600] transition-colors duration-300">Pickup</h3>
-              <p className="text-base font-medium text-slate-500 leading-relaxed group-hover:text-slate-600 transition-colors duration-300">
-                Skip the line. Order ahead and pick up your meal at your nearest branch location.
-              </p>
-            </div>
-            <span className="btn-base bg-white text-[#F57600] border-2 border-[#FFE77A]/50 group-hover:bg-gradient-to-r group-hover:from-[#FF9633] group-hover:to-[#F57600] group-hover:border-transparent group-hover:text-white w-full transition-all duration-500 py-4 text-base font-bold rounded-full shadow-sm text-center transform group-hover:scale-105">
-              Select Pickup
-            </span>
-          </div>
-        </button>
-
-        {/* Dine In Card */}
-        <button
-          onClick={() => handleSelectType('dine_in')}
-          className="relative flex flex-col items-center justify-between p-8 md:p-10 rounded-[2rem] bg-white/70 backdrop-blur-xl border border-white shadow-[0_8px_32px_rgba(245,118,0,0.06)] transition-all duration-500 hover:shadow-[0_24px_64px_rgba(245,118,0,0.15)] hover:-translate-y-2 hover:border-[#DE4F02]/20 text-center group h-full overflow-hidden"
-        >
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-[#DE4F02]/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
-          
-          <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-[#FFE77A] to-[#FEEC48] text-[#DE4F02] group-hover:from-[#F57600] group-hover:to-[#DE4F02] group-hover:text-white transition-all duration-500 mb-8 shadow-sm group-hover:shadow-lg group-hover:scale-110">
-            <span className="text-4xl drop-shadow-sm">🍽️</span>
-          </div>
-          <div className="relative z-10 flex flex-col h-full justify-between items-center w-full">
-            <div className="mb-8">
-              <h3 className="text-2xl font-black text-slate-800 mb-3 group-hover:text-[#DE4F02] transition-colors duration-300">Dine In</h3>
-              <p className="text-base font-medium text-slate-500 leading-relaxed group-hover:text-slate-600 transition-colors duration-300">
-                Reserve your table and order from your table inside our restaurant for fine dining.
-              </p>
-            </div>
-            <span className="btn-base bg-white text-[#DE4F02] border-2 border-[#FFE77A]/50 group-hover:bg-gradient-to-r group-hover:from-[#F57600] group-hover:to-[#DE4F02] group-hover:border-transparent group-hover:text-white w-full transition-all duration-500 py-4 text-base font-bold rounded-full shadow-sm text-center transform group-hover:scale-105">
-              Select Dine In
-            </span>
-          </div>
-        </button>
-      </div>
-    </section>
-  );
-}
-
-// Company Story component
-function CompanyStory({ story, onEdit }) {
-  if (!story && !onEdit) return null;
-
-  if (story?.layout === 'side') {
-    return (
-      <section className="relative flex flex-col lg:flex-row w-full bg-white text-slate-900 overflow-hidden border-y border-slate-100 group">
-        {onEdit && (
-          <div className="absolute right-6 top-6 z-20">
-            <button
-              onClick={onEdit}
-              className="btn-base border border-[#F57600]/30 bg-white/80 backdrop-blur text-[#DE4F02] transition hover:border-[#F57600] hover:bg-[#FFE77A]/50"
-            >
-              ✏️ Edit
-            </button>
-          </div>
-        )}
-        
-        <div className="relative min-h-[300px] w-full lg:h-auto lg:w-1/2 overflow-hidden">
-          {story.image_url && (
-            <img 
-              src={getImageUrl(story.image_url)} 
-              alt={story.title || "Company Story"} 
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 group-hover:scale-105"
-            />
-          )}
-        </div>
-
-        <div className={`flex w-full flex-col justify-center p-8 sm:p-12 lg:p-20 ${story.image_url ? 'lg:w-1/2 items-start text-left' : 'items-center text-center'}`}>
-          <p className="text-xs font-bold uppercase tracking-[0.4em] text-[#DE4F02] mb-3">Discover Maleq Cuisine</p>
-          <h2 className="font-display text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-slate-800 mb-6 drop-shadow-sm">
-            {story.title || 'Our Story'}
-          </h2>
-          <div className="w-16 h-1 bg-gradient-to-r from-[#FEEC48] to-[#F57600] mb-8 rounded-full"></div>
-          <p className="text-lg text-slate-500 leading-relaxed whitespace-pre-line mb-10 font-medium">
-            {story.description}
+    <section className="maleq-order-section">
+      <div className="maleq-order-inner">
+        <div className="maleq-order-intro">
+          <p className="maleq-section-kicker">
+            {content.orderEyebrow || 'Your table, your way'}
           </p>
-          <div>
-            <Link to="/customer/story" className="btn-base py-4 px-10 text-base font-black bg-white text-[#F57600] border-2 border-[#FFE77A] hover:bg-gradient-to-r hover:from-[#FF9633] hover:to-[#F57600] hover:border-transparent hover:text-white shadow-sm hover:shadow-lg transition-all duration-300 rounded-full hover:-translate-y-1 hover:scale-105 inline-block">
-              Read Full Story
-            </Link>
-          </div>
+          <h2>
+            {content.orderTitle || 'How will you'}<br /><em>{content.orderAccent || 'enjoy Maleq?'}</em>
+          </h2>
+          <p>
+            {content.orderDescription || 'However you choose to join us, something delicious awaits.'}
+          </p>
         </div>
-      </section>
-    );
-  }
 
-  return (
-    <section className="relative w-full min-h-[500px] flex items-center justify-center bg-slate-950 text-white py-24 px-6 overflow-hidden border-y border-slate-800">
-      {/* Background Image with Dark Overlay */}
-      {story?.image_url && (
-        <>
-          <div 
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform duration-1000 hover:scale-105"
-            style={{ backgroundImage: `url(${getImageUrl(story.image_url)})` }}
-          />
-          <div className="absolute inset-0 bg-black/70" />
-        </>
-      )}
-
-      {/* Edit Button (Admin) */}
-      {onEdit && (
-        <div className="absolute right-6 top-6 z-20">
-          <button
-            onClick={onEdit}
-            className="btn-base border border-white/70 bg-white/20 text-white backdrop-blur transition hover:bg-white/30"
-          >
-            ✏️ Edit
-          </button>
-        </div>
-      )}
-      
-      {/* Foreground Content */}
-      <div className="relative z-10 max-w-4xl mx-auto text-center space-y-6">
-        <p className="text-xs font-bold uppercase tracking-[0.4em] text-[#FEEC48]">Discover Maleq Cuisine</p>
-        <h2 className="font-display text-5xl md:text-6xl font-black tracking-tight text-white drop-shadow-lg">
-          {story?.title || 'Our Story'}
-        </h2>
-        
-        {/* Decorative underline */}
-        <div className="w-24 h-1.5 bg-gradient-to-r from-[#FEEC48] via-[#FF9633] to-[#F57600] mx-auto rounded-full shadow-sm"></div>
-        
-        <p className="text-lg md:text-xl text-slate-200 leading-relaxed whitespace-pre-line drop-shadow-sm font-medium mt-8">
-          {story?.description}
-        </p>
-
-        {/* Link to the Full Story Page */}
-        <div className="pt-10">
-          <Link 
-            to="/customer/story" 
-            className="btn-base py-4 px-10 text-base font-black bg-gradient-to-r from-[#FF9633] to-[#F57600] text-white hover:from-[#F57600] hover:to-[#DE4F02] shadow-md hover:shadow-xl transition-all duration-300 rounded-full hover:-translate-y-1 hover:scale-105 inline-block"
-          >
-            Read Full Story
-          </Link>
+        <div className="maleq-order-options">
+          {methods.map((method, index) => (
+            <button
+              key={method.type}
+              type="button"
+              onClick={() => handleSelectType(method.type)}
+              className="maleq-order-option"
+            >
+              <div className="maleq-order-option-main">
+                <div className="maleq-order-option-icon">{method.icon}</div>
+                <div>
+                  <span className="maleq-option-number">{String(index + 1).padStart(2, '0')}</span>
+                  <h3>{method.title}</h3>
+                  <p>{method.description}</p>
+                </div>
+              </div>
+              <span className="maleq-option-arrow" aria-hidden="true">↗</span>
+            </button>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-// Main Dashboard Sections Component
-export default function DashboardSections({ 
-  editable = false, 
-  onEditSlideshow, 
-  onEditStory 
-}) {
-  const [config, setConfig] = useState(null);
+// 3. Menu discovery
+function MenuDiscovery({ content = landingDefaults }) {
+  const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
+  const [filter, setFilter] = useState('__all');
+  const { setCurrentStep, addToCart } = useContext(OrderContext);
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    loadDashboardConfig();
-  }, []);
-
-  const loadDashboardConfig = async () => {
+  const fetchItems = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${API_BASE}/api/dashboard/config`);
-      setConfig(res.data);
-      setError('');
-    } catch (err) {
-      console.error('Failed to load dashboard config:', err);
-      setError('');
-      // Don't show error to customer, just fail silently
+      const res = await axios.get(`${API_BASE}/api/orders/menu`);
+      setItems(res.data.items || []);
+      setError(false);
+    } catch {
+      setItems([]);
+      setError(true);
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchItems();
+  }, [fetchItems]);
+
+  const categories = [
+    { value: '__all', label: 'All dishes' },
+    ...[...new Set(items.map(item => item.category).filter(Boolean))].map(value => ({ value, label: value }))
+  ];
+
+  const visible = (filter === '__all' ? items : items.filter(item => item.category === filter)).slice(0, 6);
+
+  const handleQuickAdd = (e, item) => {
+    e.stopPropagation();
+    addToCart(item);
   };
+
+  return (
+    <section id="discover-menu" className="py-20 px-4 sm:px-6 lg:px-8 bg-white border-b border-slate-200/80">
+      <div className="max-w-7xl mx-auto">
+
+        {/* Section Heading */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div>
+              <span className="text-xs font-black uppercase tracking-[0.25em] text-[#de4f02]">
+              From the kitchen
+            </span>
+            <h2 className="font-display text-3xl sm:text-5xl font-black tracking-tight text-slate-900 mt-1">
+              Hidangan dari Dapur Maleq
+            </h2>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/customer/order"
+              onClick={() => setCurrentStep('type')}
+              className="btn-base btn-primary text-xs py-2.5 px-5 rounded-2xl font-bold shadow-md"
+            >
+              <span>View Full Menu & Combos</span>
+              <span>→</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Category Tabs (Texas Chicken Chunky Pills) */}
+        {categories.length > 1 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 no-scrollbar" role="group" aria-label="Filter menu highlights by category">
+            {categories.map((category) => (
+              <button
+                key={category.value}
+                onClick={() => setFilter(category.value)}
+                className={`btn-base text-xs px-4 py-2.5 rounded-full font-bold whitespace-nowrap transition-colors duration-200 ${
+                  filter === category.value
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                }`}
+                aria-pressed={filter === category.value}
+              >
+                {category.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Loading Skeletons */}
+        {loading && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="card p-0 overflow-hidden border border-slate-200 rounded-3xl">
+                <div className="h-52 skeleton-shimmer" />
+                <div className="p-5 space-y-3">
+                  <div className="h-5 w-3/4 skeleton-shimmer rounded" />
+                  <div className="h-4 w-1/2 skeleton-shimmer rounded" />
+                  <div className="flex justify-between items-center pt-2">
+                    <div className="h-6 w-16 skeleton-shimmer rounded" />
+                    <div className="h-8 w-24 skeleton-shimmer rounded-full" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Menu Grid - Texas Chicken / DineSync Card Design */}
+        {!loading && !error && items.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-[#f8f5ec] px-6 py-12 text-center" role="status">
+            <p className="font-display text-xl text-slate-800">The menu is being prepared.</p>
+            <p className="mt-1 text-sm text-slate-500">Visit the full order page to see the latest dishes.</p>
+            <Link to="/customer/order" onClick={() => setCurrentStep('type')} className="mt-4 inline-flex font-bold text-[#a84c3b] hover:underline">Open menu <span className="ml-2" aria-hidden="true">↗</span></Link>
+          </div>
+        )}
+
+        {!loading && error && (
+          <div className="rounded-2xl border border-[#d9b09b] bg-[#fffaf2] px-6 py-10 text-center" role="alert">
+            <p className="font-display text-xl text-slate-800">We could not load the menu.</p>
+            <p className="mt-1 text-sm text-slate-500">Try again, or open the order page to browse.</p>
+            <div className="mt-4 flex justify-center gap-4">
+              <button type="button" onClick={fetchItems} className="font-bold text-[#a84c3b] hover:underline">Try again</button>
+              <Link to="/customer/order" onClick={() => setCurrentStep('type')} className="font-bold text-[#a84c3b] hover:underline">Open menu <span aria-hidden="true">↗</span></Link>
+            </div>
+          </div>
+        )}
+
+        {!loading && !error && items.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {visible.map((item) => (
+              <article
+                key={item.id}
+                className="card p-0 overflow-hidden bg-white border border-slate-200/90 rounded-[2rem] group flex flex-col justify-between hover:border-slate-300 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1.5 hover:shadow-xl shadow-xs"
+              >
+                <div>
+                  <div className="relative h-56 bg-slate-100 overflow-hidden">
+                    {item.image_url ? (
+                      <img
+                        src={getImageUrl(item.image_url)}
+                        alt={item.name}
+                        className="w-full h-full object-cover group-hover:scale-106 transition-transform duration-500 ease-out"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-orange-50/60 text-[#de4f02] font-display text-4xl">
+                        🍗
+                      </div>
+                    )}
+                    <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[10px] font-black uppercase tracking-wider text-slate-900 shadow-sm">
+                      {item.category || 'Special'}
+                    </span>
+                  </div>
+
+                  <div className="p-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="font-display text-xl font-bold text-slate-900 group-hover:text-[#de4f02] transition-colors leading-snug">
+                        {item.name}
+                      </h3>
+                      <span className="text-lg font-black text-[#de4f02] tabular-num whitespace-nowrap">
+                        RM {Number(item.price).toFixed(2)}
+                      </span>
+                    </div>
+                    {item.description && (
+                      <p className="mt-2 text-xs text-slate-500 line-clamp-2 leading-relaxed font-medium">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-6 pt-0">
+                  <div className="flex items-center gap-2 border-t border-slate-100 pt-4">
+                    <button
+                      type="button"
+                      onClick={(e) => handleQuickAdd(e, item)}
+                      className="btn-base btn-primary text-xs py-2.5 px-4 rounded-xl font-bold flex-1 shadow-sm"
+                    >
+                      + Add to Tray
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentStep('type');
+                        navigate('/customer/order');
+                      }}
+                      className="btn-base btn-secondary text-xs py-2.5 px-3 rounded-xl font-bold"
+                      aria-label={`Customize ${item.name}`}
+                    >
+                      Customize
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+      </div>
+    </section>
+  );
+}
+
+// 4. Company story / heritage
+function CompanyStory({ story, onEdit, content = landingDefaults }) {
+  const storyPanelRef = useRef(null);
+  const [reducedMotion, setReducedMotion] = useState(() => (
+    typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  ));
+  const [storyVisible, setStoryVisible] = useState(() => (
+    typeof window === 'undefined' ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+    typeof window.IntersectionObserver !== 'function'
+  ));
+
+  useEffect(() => {
+    const panel = storyPanelRef.current;
+    if (!panel) return undefined;
+
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let observer;
+    const reveal = () => setStoryVisible(true);
+    const handleMotionChange = (event) => {
+      setReducedMotion(event.matches);
+      if (event.matches) {
+        reveal();
+        observer?.disconnect();
+      }
+    };
+
+    motionQuery?.addEventListener?.('change', handleMotionChange);
+    if (motionQuery?.matches || typeof window.IntersectionObserver !== 'function') {
+      reveal();
+    } else {
+      observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          reveal();
+          observer.disconnect();
+        }
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      observer.observe(panel);
+    }
+
+    return () => {
+      motionQuery?.removeEventListener?.('change', handleMotionChange);
+      observer?.disconnect();
+    };
+  }, []);
+
+  const revealStyle = {
+    opacity: storyVisible ? 1 : 0,
+    transform: storyVisible ? 'translateY(0)' : 'translateY(16px)',
+    transition: reducedMotion ? 'none' : 'opacity 560ms cubic-bezier(.2,.7,.2,1), transform 560ms cubic-bezier(.2,.7,.2,1)'
+  };
+
+  return (
+    <section ref={storyPanelRef} style={revealStyle} className="home-story-panel relative py-20 px-4 sm:px-6 lg:px-8 text-white overflow-hidden">
+      <div className="home-story-batik" aria-hidden="true" />
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+
+        <div className="lg:col-span-6 space-y-5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-bold uppercase tracking-widest text-amber-300">
+            {content.storyEyebrow || 'Cerita dapur Maleq'}
+          </div>
+          <h2 className="font-display text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+            {story?.title || 'A story of place, people, and food.'}
+          </h2>
+          <div className="w-16 h-1 bg-[#de4f02] rounded-full" />
+          <p className="text-slate-300 text-sm sm:text-base leading-relaxed whitespace-pre-line font-medium">
+            {story?.description || 'Explore the places, dishes, and inspirations behind Maleq Cuisine.'}
+          </p>
+
+          <div className="pt-2 flex items-center gap-3">
+            <Link
+              to="/customer/story"
+              className="btn-base btn-primary text-xs sm:text-sm px-6 py-3 rounded-2xl shadow"
+            >
+              {content.storyButton || 'Explore our story'}
+            </Link>
+            {onEdit && (
+              <button
+                onClick={onEdit}
+                className="btn-base text-xs px-4 py-2.5 rounded-2xl bg-white/10 text-white hover:bg-white/20"
+              >
+                ✏️ Edit Story
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-6">
+          <div className="home-story-image relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white/10 aspect-[4/3] bg-slate-800">
+            {story?.image_url ? (
+              <img
+                src={getImageUrl(story.image_url)}
+                alt={story.title || 'Our Kitchen'}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-slate-900/60">
+                <MalaysianCoastArt className="home-story-coast-art" />
+                <p className="relative z-10 font-display text-xl text-white font-bold">Cerita Dapur Maleq</p>
+                <p className="relative z-10 text-xs text-slate-200 mt-1">Pesisir · Kampung · Dapur</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+      </div>
+    </section>
+  );
+}
+
+// 5. Main dashboard sections export
+export default function DashboardSections({
+  editable = false,
+  onEditSlideshow,
+  onEditStory
+}) {
+  const [config, setConfig] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadDashboardConfig = async () => {
+      try {
+        const res = await axios.get(`${API_BASE}/api/dashboard/config`);
+        setConfig(res.data);
+      } catch (err) {
+        console.error('Failed to load dashboard config:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadDashboardConfig();
+  }, []);
 
   const saveSlideshowMode = async (mode) => {
     if (!editable) return;
-
     const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
     if (!token) return;
 
@@ -346,49 +608,71 @@ export default function DashboardSections({
 
   if (loading) {
     return (
-      <div className="flex justify-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+      <div className="flex flex-col items-center justify-center py-24 gap-3">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-orange-500 border-t-transparent" />
+        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Loading Maleq Kitchen...</p>
       </div>
     );
   }
 
-  if (!config) {
-    return null;
-  }
+  const content = { ...landingDefaults, ...(config?.landing || {}) };
 
   return (
     <div className="w-full flex flex-col">
-      {/* Slideshow Section */}
-      {(config.slideshow?.length > 0 || editable) && (
-        <div className="w-full">
-          {editable && config.slideshow?.length > 0 && (
-            <div className="flex items-center justify-between mb-4 px-4 sm:px-6 lg:px-10 mt-6 max-w-7xl mx-auto">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-600">Promotional Slideshow</h3>
-              <button
-                onClick={onEditSlideshow}
-                className="btn-base border border-amber-300 bg-amber-50 text-amber-800 transition hover:border-amber-500 hover:bg-amber-100"
-              >
-                ✏️ Edit
-              </button>
-            </div>
-          )}
-          <Slideshow
-            images={config.slideshow || []}
-            editable={editable}
-            initialMode={config.slideshowMode || 'fill'}
-            onModeChange={saveSlideshowMode}
-          />
-        </div>
+      {/* 1. Promotional photo slideshow */}
+      <Slideshow
+        key={config?.slideshowMode || 'fill'}
+        images={config?.slideshow || []}
+        content={content}
+        editable={editable}
+        initialMode={config?.slideshowMode || 'fill'}
+        onModeChange={saveSlideshowMode}
+      />
+
+      {/* 2. Dining fulfillment selector */}
+      {content.showOrderSection && <OrderMethodSelector content={content} />}
+
+      {/* 3. Menu discovery section */}
+      {content.showMenuSection && <MenuDiscovery content={content} />}
+
+      {/* 4. Company story section */}
+      {content.showStorySection && (
+        <CompanyStory
+          content={content}
+          story={config?.story}
+          onEdit={editable ? onEditStory : null}
+        />
       )}
 
-      {/* Order Method Selection Section */}
-      <OrderMethodSelector />
+      {/* 5. Footer */}
+      {!editable && (
+        <footer className="bg-[#121c17] text-white py-14 px-4 sm:px-6 lg:px-8 border-t border-white/10">
+          <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8">
+            <div className="md:col-span-5 space-y-3">
+              <span className="font-display font-black text-3xl tracking-tight text-white">
+                Maleq<span className="text-[#de4f02]">.</span>
+              </span>
+              <p className="text-slate-400 text-xs sm:text-sm leading-relaxed max-w-sm font-medium">
+                {resolveHeroCopy(content.footerTagline, 'A taste of Malaysia, close to home.')}
+              </p>
+            </div>
 
-      {/* Company Story Section */}
-      <CompanyStory 
-        story={config.story} 
-        onEdit={editable ? onEditStory : null}
-      />
+            <div className="md:col-span-4 space-y-2">
+              <p className="text-xs font-black uppercase tracking-widest text-[#de4f02]">Explore</p>
+              <nav className="flex flex-col space-y-1.5 text-xs font-bold text-slate-300">
+                <Link to="/customer/order" className="hover:text-amber-400 transition-colors">Order menu</Link>
+                <Link to="/track-order" className="hover:text-amber-400 transition-colors">Track an order</Link>
+                <Link to="/customer/story" className="hover:text-amber-400 transition-colors">Our story</Link>
+                <Link to="/login" className="hover:text-amber-400 transition-colors">Sign in</Link>
+              </nav>
+            </div>
+          </div>
+
+          <div className="max-w-7xl mx-auto mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-3">
+            <p>© {new Date().getFullYear()} Maleq Cuisine. All rights reserved.</p>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }

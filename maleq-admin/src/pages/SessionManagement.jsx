@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import axios from 'axios';
 
 export default function SessionManagement() {
@@ -21,23 +21,7 @@ export default function SessionManagement() {
 
     const token = localStorage.getItem('accessToken');
 
-    useEffect(() => {
-        fetchAllData();
-    }, []);
-
-    const fetchAllData = async () => {
-        try {
-            setLoading(true);
-            await Promise.all([fetchSessions(), fetchTemplates()]);
-            setError(null);
-        } catch (err) {
-            setError('Failed to load session data');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchSessions = async () => {
+    const fetchSessions = useCallback(async () => {
         try {
             const response = await axios.get('http://localhost:5000/api/admin/sessions', {
                 headers: { 'Authorization': `Bearer ${token}` }
@@ -47,9 +31,9 @@ export default function SessionManagement() {
             console.error('Failed to load sessions', err);
             throw err;
         }
-    };
+    }, [token]);
 
-    const fetchTemplates = async () => {
+    const fetchTemplates = useCallback(async () => {
         try {
             const response = await axios.get('http://localhost:5000/api/admin/sessions/templates', {
                 headers: { 'Authorization': `Bearer ${token}` }
@@ -59,7 +43,25 @@ export default function SessionManagement() {
             console.error('Failed to load templates', err);
             throw err;
         }
-    };
+    }, [token]);
+
+    const fetchAllData = useCallback(async () => {
+        try {
+            setLoading(true);
+            await Promise.all([fetchSessions(), fetchTemplates()]);
+            setError(null);
+        } catch {
+            setError('Failed to load session data');
+        } finally {
+            setLoading(false);
+        }
+    }, [fetchSessions, fetchTemplates]);
+
+    useEffect(() => {
+        // Starting the request also sets its loading or authentication state.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        fetchAllData();
+    }, [fetchAllData]);
 
     const getTemplateByType = (sessionType) => {
         const existing = templates.find((item) => item.session_type === sessionType);
@@ -187,7 +189,7 @@ export default function SessionManagement() {
                 { headers: { 'Authorization': `Bearer ${token}` } }
             );
             fetchSessions();
-        } catch (err) {
+        } catch {
             setError('Failed to update session status');
         }
     };
@@ -201,7 +203,7 @@ export default function SessionManagement() {
                     { headers: { 'Authorization': `Bearer ${token}` } }
                 );
                 fetchSessions();
-            } catch (err) {
+            } catch {
                 setError('Failed to reset session capacity');
             }
         }

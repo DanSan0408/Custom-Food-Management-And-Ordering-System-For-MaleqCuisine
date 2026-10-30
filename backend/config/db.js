@@ -7,16 +7,13 @@ if (!process.env.DATABASE_URL) {
     process.exit(1);
 }
 
+const dbUrl = new URL(process.env.DATABASE_URL);
+const isLocal = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(dbUrl.hostname);
 const pool = mysql.createPool({
-    uri: process.env.DATABASE_URL, // Use the full Aiven connection string
-    waitForConnections: true,
-    connectionLimit: 5, // Keep this low for Vercel Serverless (Aiven free tier limits total connections)
-    queueLimit: 0,
-    enableKeepAlive: true, // Important for serverless
-    keepAliveInitialDelay: 0,
-    ssl: {
-        rejectUnauthorized: false // CRITICAL: Aiven requires SSL, but rejectUnauthorized must be false to avoid cert errors in serverless
-    }
+    host: dbUrl.hostname.replace(/^\[|\]$/g, ''), port: Number(dbUrl.port || 3306),
+    user: decodeURIComponent(dbUrl.username), password: decodeURIComponent(dbUrl.password),
+    database: dbUrl.pathname.slice(1), waitForConnections: true, connectionLimit: 5,
+    ...(isLocal ? {} : { ssl: { rejectUnauthorized: true } })
 });
 
 // ... rest of your db.js remains exactly the same ..
@@ -66,6 +63,19 @@ async function ensureDashboardTables() {
         )
     `);
 
+    // Preserve existing story content while adding presentation settings on older databases.
+    const [storyColumns] = await pool.query("SHOW COLUMNS FROM dashboard_company_story");
+    const storyColumnNames = new Set(storyColumns.map(column => column.Field));
+    for (const [name, definition] of Object.entries({
+        layout: "VARCHAR(32) NOT NULL DEFAULT 'background'",
+        eyebrow: "VARCHAR(100) NOT NULL DEFAULT ''",
+        text_alignment: "VARCHAR(16) NOT NULL DEFAULT 'center'",
+        image_position: "VARCHAR(16) NOT NULL DEFAULT 'center'",
+        overlay: "VARCHAR(16) NOT NULL DEFAULT 'dark'"
+    })) {
+        if (!storyColumnNames.has(name)) await pool.query(`ALTER TABLE dashboard_company_story ADD COLUMN ${name} ${definition}`);
+    }
+
     await pool.query(`
         CREATE TABLE IF NOT EXISTS dashboard_settings (
             id INT PRIMARY KEY,
@@ -73,6 +83,11 @@ async function ensureDashboardTables() {
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         )
     `);
+
+    await pool.query(`CREATE TABLE IF NOT EXISTS dashboard_landing_content (
+        id INT PRIMARY KEY, content_json JSON NOT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )`);
 
     await pool.query(`
         INSERT INTO dashboard_settings (id, slideshow_image_mode)
@@ -156,6 +171,13 @@ async function ensureOrderTables() {
         await pool.query("ALTER TABLE orders ADD COLUMN payment_receipt_url VARCHAR(255) DEFAULT NULL AFTER payment_status");
     }
 
+    await pool.query(`CREATE TABLE IF NOT EXISTS billplz_attempts (
+        id INT PRIMARY KEY AUTO_INCREMENT, order_id INT NOT NULL UNIQUE,
+        bill_id VARCHAR(100) UNIQUE, bill_url VARCHAR(500), amount_sen INT NOT NULL,
+        state VARCHAR(20) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        FOREIGN KEY (order_id) REFERENCES orders(id)
+    )`);
     await pool.query(`
         CREATE TABLE IF NOT EXISTS payment_settings (
             id INT PRIMARY KEY AUTO_INCREMENT,

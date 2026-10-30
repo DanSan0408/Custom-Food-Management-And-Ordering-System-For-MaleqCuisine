@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import ReceiptViewer from '../components/ReceiptViewer';
+import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
@@ -28,7 +29,7 @@ export default function PaymentManagement() {
 
     const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         try {
             setLoading(true);
             const [settingsRes, pendingRes, logsRes] = await Promise.all([
@@ -48,14 +49,16 @@ export default function PaymentManagement() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [token]);
 
     useEffect(() => {
+        // Starting the request also sets its loading or authentication state.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchData();
         // Optional: auto-refresh pending orders
         const interval = setInterval(fetchData, 10000);
         return () => clearInterval(interval);
-    }, [token]);
+    }, [fetchData]);
 
     const handlePaymentImageChange = (e) => {
         const file = e.target.files?.[0];
@@ -164,21 +167,14 @@ export default function PaymentManagement() {
                                             <p className="text-sm text-slate-700">{order.customer_name} ({order.customer_phone})</p>
                                         </div>
                                         <div className="text-right">
-                                            <p className="font-black text-amber-900">KD {Number(order.total).toFixed(2)}</p>
+                                            <p className="font-black text-amber-900">RM {Number(order.total).toFixed(2)}</p>
                                             <p className="text-xs text-slate-500">{new Date(order.created_at).toLocaleTimeString()}</p>
                                         </div>
                                     </div>
                                     
                                     <div className="flex flex-col gap-3">
                                         <div className="w-full flex justify-center bg-white rounded-xl border border-amber-100 p-2">
-                                            <a href={getImageUrl(order.payment_receipt_url)} target="_blank" rel="noopener noreferrer" className="w-full">
-                                                <img 
-                                                    src={getImageUrl(order.payment_receipt_url)} 
-                                                    alt="Receipt" 
-                                                    className="w-full h-48 object-cover rounded-lg hover:opacity-90 transition cursor-pointer"
-                                                    title="Click to view full size"
-                                                />
-                                            </a>
+                                            <ReceiptViewer orderId={order.id} />
                                         </div>
                                         
                                         <button
@@ -268,7 +264,7 @@ export default function PaymentManagement() {
                                     <tr key={log.id} className="border-b border-slate-50 transition hover:bg-slate-50/50">
                                         <td className="px-4 py-4 text-sm font-semibold text-slate-900">#{log.order_number || log.id}</td>
                                         <td className="px-4 py-4 text-sm text-slate-700">{log.customer_name} <br/><span className="text-xs text-slate-500">{log.customer_phone}</span></td>
-                                        <td className="px-4 py-4 text-sm font-bold text-slate-900">KD {Number(log.total).toFixed(2)}</td>
+                                        <td className="px-4 py-4 text-sm font-bold text-slate-900">RM {Number(log.total).toFixed(2)}</td>
                                         <td className="px-4 py-4 text-sm capitalize text-slate-700">{(log.payment_method || '').replace('_', ' ')}</td>
                                         <td className="px-4 py-4 text-sm">
                                             <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${

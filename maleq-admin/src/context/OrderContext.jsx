@@ -1,6 +1,6 @@
-import React, { createContext, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 
-export const OrderContext = createContext();
+import { OrderContext } from './orderContextValue';
 
 export const OrderProvider = ({ children }) => {
     const [orderType, setOrderType] = useState(null); // 'delivery', 'pickup', 'dine_in'

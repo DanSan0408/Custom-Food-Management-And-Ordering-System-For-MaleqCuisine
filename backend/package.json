@@ -4,8 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "nodemon server.js",
-    "start": "node server.js"
+    "dev": "node node_modules/nodemon/bin/nodemon.js server.js",
+    "start": "node server.js",
+    "test": "node --test tests/billplz.test.js",
+    "test:integration": "node --require dotenv/config --test tests/integration.test.js dotenv_config_path=keyes.env",
+    "seed:demo": "node scripts/seed-demo.js"
   },
   "keywords": [],
   "author": "",

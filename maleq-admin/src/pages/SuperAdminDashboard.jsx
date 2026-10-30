@@ -49,6 +49,12 @@ export default function SuperAdminDashboard() {
 
                         <div className="flex flex-wrap gap-3">
                             <Link
+                                to="/admin/dashboard"
+                                className="btn-base bg-[#de4f02] text-white hover:bg-[#c74300]"
+                            >
+                                🛒 Open DineSync POS
+                            </Link>
+                            <Link
                                 to="/superadmin/add-admin"
                                 className="btn-base bg-orange-500 text-white hover:bg-orange-600"
                             >

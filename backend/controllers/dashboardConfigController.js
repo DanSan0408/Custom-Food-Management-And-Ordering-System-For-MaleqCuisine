@@ -269,7 +269,12 @@ exports.getCompanyStory = async (req, res) => {
 
 exports.updateCompanyStory = async (req, res) => {
     try {
-        const { id, title, description, type, action, layout } = req.body;
+        const { id, title, description, type, action, layout, eyebrow, text_alignment, image_position, overlay } = req.body;
+        const choices = { layout: ['background', 'side', 'side_right', 'card', 'quote'], text_alignment: ['left', 'center', 'right'], image_position: ['left', 'center', 'right'], overlay: ['dark', 'soft'] };
+        for (const [key, allowed] of Object.entries(choices)) {
+            if (req.body[key] !== undefined && !allowed.includes(req.body[key])) return res.status(400).json({ message: `Invalid ${key}` });
+        }
+        if (eyebrow !== undefined && (typeof eyebrow !== 'string' || eyebrow.length > 100)) return res.status(400).json({ message: 'Invalid eyebrow' });
         let image_url;
 
         // Handle delete action (injected via PUT to avoid needing new routes)
@@ -289,6 +294,7 @@ exports.updateCompanyStory = async (req, res) => {
         const isFull = type === 'full' || req.query.type === 'full';
 
         if (isFull) {
+            if (id && Number(id) <= 1) return res.status(400).json({ message: 'Invalid story section' });
             if (id) {
                 // Update existing full story section
             const updates = [];
@@ -311,6 +317,7 @@ exports.updateCompanyStory = async (req, res) => {
                 values.push(layout);
             }
 
+            for (const [key, value] of Object.entries({ eyebrow, text_alignment, image_position, overlay })) { if (value !== undefined) { updates.push(`${key} = ?`); values.push(value); } }
             if (updates.length === 0) {
                 return res.status(400).json({ message: 'No fields to update' });
             }
@@ -321,10 +328,11 @@ exports.updateCompanyStory = async (req, res) => {
 
             res.json({ message: 'Company story updated successfully' });
         } else {
-                // Create new full story section (Auto-increment generates id > 1)
+                // Reserve the home story ID before allocating full story sections.
+            await db.query("INSERT IGNORE INTO dashboard_company_story (id, title, description, layout, is_active) VALUES (1, 'Our Story', '', 'background', TRUE)");
             const [result] = await db.query(
-                    'INSERT INTO dashboard_company_story (title, description, image_url, layout, is_active) VALUES (?, ?, ?, ?, TRUE)',
-                    [title || 'Our Story', description || '', image_url || '', layout || 'background']
+                    'INSERT INTO dashboard_company_story (title, description, image_url, layout, eyebrow, text_alignment, image_position, overlay, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, TRUE)',
+                    [title || 'Our Story', description || '', image_url || '', layout || 'background', eyebrow || '', text_alignment || 'center', image_position || 'center', overlay || 'dark']
             );
 
             res.status(201).json({
@@ -359,6 +367,27 @@ exports.updateCompanyStory = async (req, res) => {
         console.error('Error updating company story:', error);
         res.status(500).json({ message: 'Failed to update company story' });
     }
+};
+
+// Text and presentation settings are an allowlisted JSON object; defaults live in the frontend.
+const landingTextFields = new Set(['heroEyebrow', 'heroTitle', 'heroAccent', 'heroDescription', 'heroOrderButton', 'heroMenuButton', 'heroRibbon', 'heroScroll', 'orderEyebrow', 'orderTitle', 'orderAccent', 'orderDescription', 'deliveryTitle', 'deliveryDescription', 'pickupTitle', 'pickupDescription', 'dineInTitle', 'dineInDescription', 'menuEyebrow', 'menuTitle', 'menuAccent', 'menuDescription', 'menuButton', 'menuAll', 'menuOrderButton', 'storyEyebrow', 'storyButton', 'footerTagline', 'footerStory', 'footerTrack', 'footerOrder']);
+const landingBooleanFields = new Set(['showOrderSection', 'showMenuSection', 'showStorySection', 'autoplay']);
+exports.updateLandingContent = async (req, res) => {
+    const content = req.body;
+    if (!content || typeof content !== 'object' || Array.isArray(content)) return res.status(400).json({ message: 'Invalid landing content' });
+    for (const [key, value] of Object.entries(content)) {
+        if (landingTextFields.has(key)) {
+            if (typeof value !== 'string' || !value.trim() || value.length > 300) return res.status(400).json({ message: `Invalid ${key}` });
+        } else if (landingBooleanFields.has(key)) {
+            if (typeof value !== 'boolean') return res.status(400).json({ message: `Invalid ${key}` });
+        } else if (key === 'slideSeconds') {
+            if (!Number.isInteger(value) || value < 3 || value > 30) return res.status(400).json({ message: 'Slide duration must be between 3 and 30 seconds' });
+        } else return res.status(400).json({ message: `Unknown setting: ${key}` });
+    }
+    try {
+        await db.query('INSERT INTO dashboard_landing_content (id, content_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE content_json = VALUES(content_json)', [JSON.stringify(content)]);
+        res.json({ message: 'Landing page settings saved' });
+    } catch (error) { console.error('Failed to save landing content:', error); res.status(500).json({ message: 'Failed to save landing page settings' }); }
 };
 
 // ==================== GET ALL DASHBOARD CONFIG (for customers) ====================
@@ -402,7 +431,11 @@ exports.getDashboardConfig = async (req, res) => {
             'SELECT slideshow_image_mode FROM dashboard_settings WHERE id = 1 LIMIT 1'
         );
 
+        const [landingRows] = await db.query('SELECT content_json FROM dashboard_landing_content WHERE id = 1 LIMIT 1');
+        const savedLanding = landingRows[0]?.content_json;
+        const landing = typeof savedLanding === 'string' ? JSON.parse(savedLanding) : (savedLanding || {});
         res.json({
+            landing,
             slideshow,
             featured,
             story: story[0] || null,

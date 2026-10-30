@@ -1,5 +1,5 @@
-import React, { useContext, useState } from 'react';
-import { OrderContext } from '../context/OrderContext';
+import { useContext, useState } from 'react';
+import { OrderContext } from '../context/orderContextValue';
 import MenuSelector from './MenuSelector';
 
 const TIME_SLOTS = [

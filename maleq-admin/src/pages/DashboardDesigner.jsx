@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
+import { landingDefaults } from '../config/landingDefaults';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
@@ -12,19 +13,15 @@ const getImageUrl = (path) => {
 };
 
 export default function DashboardDesigner({ initialTab = 'slideshow' }) {
-  const [activeTab, setActiveTab] = useState(initialTab === 'featured' ? 'slideshow' : initialTab);
-  const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState(!initialTab || initialTab === 'featured' ? 'slideshow' : initialTab);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [landingForm, setLandingForm] = useState(landingDefaults);
 
   // Slideshow State
   const [slideshowImages, setSlideshowImages] = useState([]);
   const [slideshowForm, setSlideshowForm] = useState({ image_file: null, image_preview: '', alt_text: '' });
-
-  // Featured Items State
-  const [featuredItems, setFeaturedItems] = useState([]);
-  const [availableMenuItems, setAvailableMenuItems] = useState([]);
-  const [selectedMenuItem, setSelectedMenuItem] = useState('');
 
   // Company Story State (Home Page)
   const [companyStory, setCompanyStory] = useState(null);
@@ -32,34 +29,16 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
 
   // Full Company Story State (Dedicated Page)
   const [fullStories, setFullStories] = useState([]);
-  const [fullStoryForm, setFullStoryForm] = useState({ title: '', description: '', layout: 'background', image_file: null, image_preview: '' });
+  const [fullStoryForm, setFullStoryForm] = useState({ title: '', description: '', layout: 'background', eyebrow: '', text_alignment: 'center', image_position: 'center', overlay: 'dark', image_file: null, image_preview: '' });
+  const [editingStoryId, setEditingStoryId] = useState(null);
 
 
   const token = localStorage.getItem('accessToken');
 
-  // Load all dashboard configuration on mount
-  useEffect(() => {
-    loadAllConfig();
-    loadAvailableMenuItems();
-  }, []);
-
-  // Update active tab if initialTab prop changes
-  useEffect(() => {
-    if (initialTab && initialTab !== 'featured') {
-      setActiveTab(initialTab);
-    } else if (initialTab === 'featured') {
-      setActiveTab('slideshow');
-    }
-  }, [initialTab]);
-
-  const loadAllConfig = async () => {
+  const loadAllConfig = useCallback(async () => {
     try {
-      setLoading(true);
-      const [slideshowRes, featuredRes, storyRes, fullStoryRes, paymentRes] = await Promise.all([
+      const [slideshowRes, storyRes, fullStoryRes, configRes] = await Promise.all([
         axios.get(`${API_BASE}/api/dashboard/slideshow`, {
-          headers: { Authorization: `Bearer ${token}` }
-        }),
-        axios.get(`${API_BASE}/api/dashboard/featured`, {
           headers: { Authorization: `Bearer ${token}` }
         }),
         axios.get(`${API_BASE}/api/dashboard/story`, {
@@ -67,11 +46,12 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
         }),
         axios.get(`${API_BASE}/api/dashboard/story?type=full`, {
           headers: { Authorization: `Bearer ${token}` }
-        })
+        }),
+        axios.get(`${API_BASE}/api/dashboard/config`)
       ]);
 
       setSlideshowImages(slideshowRes.data.images || []);
-      setFeaturedItems(featuredRes.data.items || []);
+      setLandingForm({ ...landingDefaults, ...configRes.data.landing });
       if (storyRes.data.story) {
         setCompanyStory(storyRes.data.story);
         setStoryForm({
@@ -96,27 +76,32 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
     } finally {
       setLoading(false);
     }
+  }, [token]);
+
+  useEffect(() => {
+    // Starting the request also sets its loading or authentication state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadAllConfig();
+  }, [loadAllConfig]);
+
+  const saveLanding = async (event) => {
+    event.preventDefault();
+    try {
+      setLoading(true);
+      setError('');
+      await axios.put(`${API_BASE}/api/dashboard/landing`, landingForm, { headers: { Authorization: `Bearer ${token}` } });
+      setSuccess('Landing page settings saved. Refresh the preview to see your changes.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to save landing page settings');
+    } finally { setLoading(false); }
   };
 
-  const loadAvailableMenuItems = async () => {
-    try {
-      // Try the admin menu API first (protected)
-      const res = await axios.get(`${API_BASE}/api/admin/menu`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      // Both endpoints return { success: true, items }
-      setAvailableMenuItems(res.data.items || []);
-    } catch (err) {
-      // Fallback to public menu endpoint
-      try {
-        const res = await axios.get(`${API_BASE}/api/orders/menu`);
-        setAvailableMenuItems(res.data.items || []);
-      } catch (error) {
-        console.error('Failed to load menu items:', error);
-        setAvailableMenuItems([]);
-      }
-    }
-  };
+  const landingGroups = [
+    ['Hero', [['heroEyebrow', 'Small heading'], ['heroTitle', 'Heading'], ['heroAccent', 'Heading accent'], ['heroDescription', 'Description'], ['heroOrderButton', 'Order button'], ['heroMenuButton', 'Menu button'], ['heroRibbon', 'Bottom ribbon'], ['heroScroll', 'Scroll hint']]],
+    ['Order methods', [['orderEyebrow', 'Small heading'], ['orderTitle', 'Heading'], ['orderAccent', 'Heading accent'], ['orderDescription', 'Description'], ['deliveryTitle', 'Delivery label'], ['deliveryDescription', 'Delivery description'], ['pickupTitle', 'Pickup label'], ['pickupDescription', 'Pickup description'], ['dineInTitle', 'Dine-in label'], ['dineInDescription', 'Dine-in description']]],
+    ['Menu discovery', [['menuEyebrow', 'Small heading'], ['menuTitle', 'Heading'], ['menuAccent', 'Heading accent'], ['menuDescription', 'Description'], ['menuButton', 'Full menu button'], ['menuAll', 'All categories label'], ['menuOrderButton', 'Item button']]],
+    ['Story and footer', [['storyEyebrow', 'Story small heading'], ['storyButton', 'Story button'], ['footerTagline', 'Footer tagline'], ['footerStory', 'Story link'], ['footerTrack', 'Tracking link'], ['footerOrder', 'Order link']]]
+  ];
 
   // ==================== FILE HANDLING ====================
 
@@ -209,7 +194,7 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
         });
         setSuccess('Slideshow image deleted');
         loadAllConfig();
-      } catch (err) {
+      } catch {
         setError('Failed to delete slideshow image');
       } finally {
         setLoading(false);
@@ -225,67 +210,8 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       loadAllConfig();
-    } catch (err) {
+    } catch {
       setError('Failed to update slideshow position');
-    }
-  };
-
-  // ==================== FEATURED ITEMS MANAGEMENT ====================
-
-  const handleAddFeaturedItem = async (e) => {
-    e.preventDefault();
-    if (!selectedMenuItem) {
-      setError('Please select a menu item');
-      setTimeout(() => setError(''), 5000);
-      return;
-    }
-
-    // Check if already featured
-    if (featuredItems.some(item => item.menu_item_id === parseInt(selectedMenuItem))) {
-      setError('This item is already featured');
-      setTimeout(() => setError(''), 5000);
-      return;
-    }
-
-    if (featuredItems.length >= 5) {
-      setError('Maximum 5 featured items allowed');
-      setTimeout(() => setError(''), 5000);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      await axios.post(
-        `${API_BASE}/api/dashboard/featured`,
-        { menu_item_id: parseInt(selectedMenuItem) },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setSuccess('Item added to featured');
-      setSelectedMenuItem('');
-      setTimeout(() => setSuccess(''), 5000);
-      loadAllConfig();
-    } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to add featured item';
-      setError(msg);
-      setTimeout(() => setError(''), 5000);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRemoveFeaturedItem = async (id) => {
-    if (confirm('Remove this featured item?')) {
-      try {
-        await axios.delete(`${API_BASE}/api/dashboard/featured/${id}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        setSuccess('Item removed from featured');
-        setTimeout(() => setSuccess(''), 5000);
-        loadAllConfig();
-      } catch (err) {
-        setError('Failed to remove featured item');
-        setTimeout(() => setError(''), 5000);
-      }
     }
   };
 
@@ -342,6 +268,8 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
       formData.append('description', fullStoryForm.description);
       formData.append('type', 'full');
       formData.append('layout', fullStoryForm.layout);
+      if (editingStoryId) formData.append('id', editingStoryId);
+      ['eyebrow', 'text_alignment', 'image_position', 'overlay'].forEach(key => formData.append(key, fullStoryForm[key]));
       if (fullStoryForm.image_file) {
         formData.append('image', fullStoryForm.image_file);
       }
@@ -352,9 +280,10 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
           'Content-Type': 'multipart/form-data'
         }
       });
-      setSuccess('Full story section added successfully');
+      setSuccess(editingStoryId ? 'Story section updated successfully' : 'Full story section added successfully');
+      setEditingStoryId(null);
       setTimeout(() => setSuccess(''), 5000);
-      setFullStoryForm({ title: '', description: '', layout: 'background', image_file: null, image_preview: '' });
+      setFullStoryForm({ title: '', description: '', layout: 'background', eyebrow: '', text_alignment: 'center', image_position: 'center', overlay: 'dark', image_file: null, image_preview: '' });
       loadAllConfig();
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to add full story section';
@@ -383,11 +312,6 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
     }
   };
 
-  // Get available menu items for dropdown (excluding already featured)
-  const getAvailableMenuItems = () => {
-    const featuredIds = featuredItems.map(item => item.menu_item_id);
-    return availableMenuItems.filter(item => !featuredIds.includes(item.id));
-  };
 
   return (
     <div className="space-y-6">
@@ -422,6 +346,9 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
           >
             📸 Slideshow
           </button>
+          <button onClick={() => setActiveTab('landing')} className={`px-6 py-3 font-bold whitespace-nowrap ${activeTab === 'landing' ? 'border-b-2 border-orange-500 text-amber-800' : 'text-slate-600 hover:text-slate-900'}`}>
+            ✏️ Landing content
+          </button>
           <button
             onClick={() => setActiveTab('story')}
             className={`px-6 py-3 font-bold transition-colors whitespace-nowrap ${
@@ -446,6 +373,13 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
 
         {/* Content */}
         <div className="overflow-hidden bg-transparent">
+          {activeTab === 'landing' && <form onSubmit={saveLanding} className="space-y-6">
+            <div><h3 className="text-xl font-bold text-slate-900">Landing page content</h3><p className="mt-1 text-sm text-slate-600">Edit the words visitors see. Manage promotional images in the Slideshow tab and story content in the Story tabs.</p></div>
+            {landingGroups.map(([title, fields]) => <fieldset key={title} className="rounded-2xl border border-slate-200 bg-slate-50 p-5"><legend className="px-2 font-bold text-slate-900">{title}</legend><div className="grid gap-4 md:grid-cols-2">{fields.map(([key, label]) => <label key={key} className="label">{label}<input className="input mt-2 bg-white" value={landingForm[key]} required maxLength={300} onChange={event => setLandingForm({ ...landingForm, [key]: event.target.value })} /></label>)}</div></fieldset>)}
+            <fieldset className="rounded-2xl border border-slate-200 bg-slate-50 p-5"><legend className="px-2 font-bold text-slate-900">Display and motion</legend><div className="grid gap-3 sm:grid-cols-2">{[['showOrderSection', 'Show order methods'], ['showMenuSection', 'Show menu discovery'], ['showStorySection', 'Show home story'], ['autoplay', 'Play slideshow automatically']].map(([key, label]) => <label key={key} className="flex items-center gap-3 text-sm font-semibold text-slate-700"><input type="checkbox" checked={landingForm[key]} onChange={event => setLandingForm({ ...landingForm, [key]: event.target.checked })} />{label}</label>)}<label className="label">Seconds per slide<input type="number" className="input mt-2 bg-white" min="3" max="30" required value={landingForm.slideSeconds} onChange={event => setLandingForm({ ...landingForm, slideSeconds: Number(event.target.value) })} /></label></div></fieldset>
+            <button type="submit" disabled={loading} className="btn-base bg-orange-600 px-6 py-3 text-white hover:bg-orange-700 disabled:opacity-50">{loading ? 'Saving…' : 'Save landing content'}</button>
+          </form>}
+
           {/* SLIDESHOW TAB */}
           {activeTab === 'slideshow' && (
             <div className="space-y-6">
@@ -564,32 +498,27 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
                     placeholder="Tell your company's story..."
                   />
                 </div>
-                <div>
-                  <label className="label mb-2">Design Layout</label>
-                  <div className="flex gap-6">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="home_layout"
-                        value="background"
-                        checked={storyForm.layout === 'background'}
-                        onChange={(e) => setStoryForm({ ...storyForm, layout: e.target.value })}
-                        className="h-4 w-4 text-amber-500 focus:ring-amber-500"
-                      />
-                      <span className="text-sm font-semibold text-slate-700">Background Image</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="home_layout"
-                        value="side"
-                        checked={storyForm.layout === 'side'}
-                        onChange={(e) => setStoryForm({ ...storyForm, layout: e.target.value })}
-                        className="h-4 w-4 text-amber-500 focus:ring-amber-500"
-                      />
-                      <span className="text-sm font-semibold text-slate-700">Side Image</span>
-                    </label>
+                <fieldset>
+                  <legend className="label mb-2">Choose a layout</legend>
+                  <div className="story-layout-grid">
+                    {[
+                      ['background', 'Immersive', 'Full-width image'], ['side', 'Image left', 'Photo and text'],
+                      ['side_right', 'Image right', 'Text and photo'], ['card', 'Editorial card', 'Inset image and copy'], ['quote', 'Statement', 'Large centered words']
+                    ].map(([value, label, detail]) => (
+                      <button type="button" key={value} aria-pressed={fullStoryForm.layout === value} onClick={() => setFullStoryForm({ ...fullStoryForm, layout: value })} className={`story-layout-option ${fullStoryForm.layout === value ? 'selected' : ''}`}>
+                        <span className={`story-layout-thumbnail layout-${value}`}><i /><i /></span><strong>{label}</strong><small>{detail}</small>
+                      </button>
+                    ))}
                   </div>
+                </fieldset>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="label">Small heading (optional)<input className="input bg-white mt-2" maxLength={100} value={fullStoryForm.eyebrow} onChange={e => setFullStoryForm({ ...fullStoryForm, eyebrow: e.target.value })} placeholder="e.g. Our beginnings" /></label>
+                  <label className="label">Text alignment<select className="input bg-white mt-2" value={fullStoryForm.text_alignment} onChange={e => setFullStoryForm({ ...fullStoryForm, text_alignment: e.target.value })}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+                  <label className="label">Image focal point<select className="input bg-white mt-2" value={fullStoryForm.image_position} onChange={e => setFullStoryForm({ ...fullStoryForm, image_position: e.target.value })}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+                  <label className="label">Image overlay<select className="input bg-white mt-2" value={fullStoryForm.overlay} onChange={e => setFullStoryForm({ ...fullStoryForm, overlay: e.target.value })}><option value="dark">Dark</option><option value="soft">Soft</option></select></label>
+                </div>
+                <div className="story-live-preview" style={fullStoryForm.image_preview ? {backgroundImage: `linear-gradient(90deg, rgba(23,45,35,.88), rgba(23,45,35,.55)), url(${getImageUrl(fullStoryForm.image_preview)})`, backgroundPosition: fullStoryForm.image_position} : {}}>
+                  <span>LIVE CONTENT PREVIEW · {fullStoryForm.layout.replace('_', ' ')}</span><h4>{fullStoryForm.title || 'Your story title'}</h4><p>{fullStoryForm.description || 'Your story will appear here as you write.'}</p>
                 </div>
                 <div>
                   <label className="label">Upload Image</label>
@@ -646,7 +575,7 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
               <p className="text-sm font-medium text-slate-600">Add multiple full-screen story sections to create an immersive "Our Story" page.</p>
 
               <form onSubmit={handleAddFullStory} className="space-y-4 rounded-3xl border border-slate-200 bg-slate-50 p-6">
-                <h4 className="text-lg font-bold text-slate-900 mb-2">Add New Section</h4>
+                <h4 className="text-lg font-bold text-slate-900 mb-2">{editingStoryId ? 'Edit section' : 'Add a section'}</h4>
                 <div>
                   <label className="label">Title</label>
                   <input
@@ -714,8 +643,9 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
                   disabled={loading}
                   className="btn-base bg-orange-500 text-white hover:bg-orange-600 disabled:opacity-50"
                 >
-                  {loading ? 'Adding...' : 'Add Story Section'}
+                  {loading ? 'Saving...' : editingStoryId ? 'Save changes' : 'Add story section'}
                 </button>
+                {editingStoryId && <button type="button" className="btn-base border border-slate-300 bg-white text-slate-700 ml-2" onClick={() => { setEditingStoryId(null); setFullStoryForm({ title: '', description: '', layout: 'background', eyebrow: '', text_alignment: 'center', image_position: 'center', overlay: 'dark', image_file: null, image_preview: '' }); }}>Cancel editing</button>}
               </form>
 
               <div className="space-y-4">
@@ -738,9 +668,10 @@ export default function DashboardDesigner({ initialTab = 'slideshow' }) {
                       <p className="font-bold text-slate-900">{story.title}</p>
                           <p className="text-sm font-medium text-slate-600 mt-1 line-clamp-2">{story.description}</p>
                           <span className="mt-2 inline-block rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                        Layout: {story.layout === 'side' ? 'Side Image' : 'Background Image'}
+                        Layout: {story.layout?.replace('_', ' ') || 'background'}
                       </span>
                     </div>
+                        <button type="button" onClick={() => { setEditingStoryId(story.id); setFullStoryForm({ title: story.title || '', description: story.description || '', layout: story.layout || 'background', eyebrow: story.eyebrow || '', text_alignment: story.text_alignment || 'center', image_position: story.image_position || 'center', overlay: story.overlay || 'dark', image_file: null, image_preview: story.image_url || '' }); }} className="btn-base h-fit px-3 py-1.5 text-xs border border-emerald-200 bg-white text-emerald-800">Edit</button>
                         <button type="button" onClick={() => handleDeleteFullStory(story.id)} className="btn-base h-fit px-3 py-1.5 text-xs border border-red-200 bg-white text-red-600 hover:bg-red-50 shrink-0">Delete</button>
                   </div>
                 ))}

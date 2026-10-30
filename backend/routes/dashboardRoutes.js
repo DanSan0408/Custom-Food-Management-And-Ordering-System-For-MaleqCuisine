@@ -37,6 +37,8 @@ router.get('/config', dashboardConfigController.getDashboardConfig);
 
 // ==================== ADMIN ENDPOINTS (Protected) ====================
 
+router.put('/landing', verifyToken(['admin', 'superadmin']), dashboardConfigController.updateLandingContent);
+
 // Slideshow Images
 router.get('/slideshow', verifyToken(['admin', 'superadmin']), dashboardConfigController.getSlideshowImages);
 router.get('/slideshow-mode', verifyToken(['admin', 'superadmin']), dashboardConfigController.getSlideshowMode);

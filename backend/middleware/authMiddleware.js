@@ -21,4 +21,8 @@ const verifyToken = (roles = []) => {
     };
 };
 
-module.exports = { verifyToken };
+const optionalToken = (req, res, next) => {
+    if (!req.headers.authorization) return next();
+    return verifyToken()(req, res, next);
+};
+module.exports = { verifyToken, optionalToken };

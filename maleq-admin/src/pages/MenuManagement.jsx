@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import axios from 'axios';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
 export default function MenuManagement() {
     const [menuItems, setMenuItems] = useState([]);
@@ -24,15 +26,10 @@ export default function MenuManagement() {
 
     const token = localStorage.getItem('accessToken');
 
-    useEffect(() => {
-        fetchMenuItems();
-        fetchCategories();
-    }, []);
-
-    const fetchMenuItems = async () => {
+    const fetchMenuItems = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await axios.get('http://localhost:5000/api/admin/menu', {
+            const response = await axios.get(`${API_BASE}/api/admin/menu`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             setMenuItems(response.data.items || []);
@@ -43,18 +40,26 @@ export default function MenuManagement() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [token]);
 
-    const fetchCategories = async () => {
+    const fetchCategories = useCallback(async () => {
         try {
-            const response = await axios.get('http://localhost:5000/api/admin/categories', {
+            const response = await axios.get(`${API_BASE}/api/admin/categories`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             setCategories(response.data.categories || []);
-        } catch (err) {
+        } catch {
             console.error('Failed to load categories');
         }
-    };
+    }, [token]);
+
+    useEffect(() => {
+        // Starting the request also sets its loading or authentication state.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        fetchMenuItems();
+        fetchCategories();
+    }, [fetchMenuItems, fetchCategories]);
+
 
     const sortedItems = [...menuItems].sort((left, right) => {
         const leftIndex = categories.findIndex(category => category.name === left.category);
@@ -108,40 +113,42 @@ export default function MenuManagement() {
     };
 
     const renderItemCard = (item) => (
-        <div key={item.id} className="flex flex-col bg-white border border-slate-200 rounded-3xl overflow-hidden hover:shadow-card hover:-translate-y-0.5 transition animate-fade-in-up">
+        <div key={item.id} className="card p-0 flex flex-col bg-white border border-slate-200/90 rounded-3xl overflow-hidden hover:border-slate-300 hover:shadow-lg transition-all animate-fade-in-up">
             {item.image_url ? (
                 <img
-                    src={`http://localhost:5000${item.image_url}`}
+                    src={`${API_BASE}${item.image_url}`}
                     alt={item.name}
                     className="w-full h-48 object-cover shrink-0"
                 />
             ) : (
-                <div className="w-full h-48 bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
-                    🍽️ No Image
+                <div className="w-full h-48 bg-orange-50/60 flex items-center justify-center text-3xl font-display text-[#de4f02] shrink-0">
+                    🍲
                 </div>
             )}
 
             <div className="p-5 flex flex-col flex-1">
                 {item.category && (
-                    <p className="text-[10px] font-bold text-amber-700 uppercase tracking-[0.35em] mb-1">{item.category}</p>
+                    <p className="text-[10px] font-bold text-[#de4f02] uppercase tracking-[0.25em] mb-1">{item.category}</p>
                 )}
-                <h4 className="font-bold text-lg text-slate-900 leading-tight">{item.name}</h4>
+                <h4 className="font-display font-bold text-lg text-slate-900 leading-tight">{item.name}</h4>
 
                 {item.description && (
-                    <p className="text-sm text-slate-600 line-clamp-2 mt-1 font-medium">{item.description}</p>
+                    <p className="text-xs text-slate-500 line-clamp-2 mt-1.5 font-medium leading-relaxed">{item.description}</p>
                 )}
 
                 <div className="flex flex-col mt-auto pt-4 space-y-3">
                     <div className="flex justify-between items-center">
-                        <span className="text-xl font-black text-slate-900">{item.price} KD</span>
+                        <span className="text-lg font-black text-slate-900 tabular-num">
+                            RM {Number(item.price).toFixed(2)}
+                        </span>
                         <div className="flex flex-col items-end gap-1">
-                            <span className={`px-2 py-0.5 text-[10px] rounded-full font-bold uppercase tracking-wider ${
-                                (item.available ?? item.is_available) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                            <span className={`px-2.5 py-0.5 text-[10px] rounded-full font-bold uppercase tracking-wider ${
+                                (item.available ?? item.is_available) ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'
                             }`}>
                                 {(item.available ?? item.is_available) ? 'Available' : 'Unavailable'}
                             </span>
                             {item.quantity < 100 && (
-                                <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
+                                <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full tabular-num">
                                     Stock: {item.quantity}
                                 </span>
                             )}
@@ -151,13 +158,13 @@ export default function MenuManagement() {
                     <div className="flex gap-2 pt-2 border-t border-slate-100">
                         <button
                             onClick={() => handleEdit(item)}
-                            className="btn-base flex-1 justify-center border border-slate-200 bg-white text-slate-700 hover:border-amber-500 hover:text-amber-700 text-xs"
+                            className="btn-base btn-secondary flex-1 text-xs py-2 rounded-xl"
                         >
                             Edit
                         </button>
                         <button
                             onClick={() => handleDelete(item.id)}
-                            className="btn-base flex-1 justify-center border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-300 text-xs"
+                            className="btn-base flex-1 text-xs py-2 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-300"
                         >
                             Delete
                         </button>
@@ -264,7 +271,7 @@ export default function MenuManagement() {
                     { headers: { 'Authorization': `Bearer ${token}` } }
                 );
                 fetchMenuItems();
-            } catch (err) {
+            } catch {
                 setError('Failed to delete menu item');
             }
         }
@@ -435,7 +442,7 @@ export default function MenuManagement() {
                             </div>
 
                             <div>
-                                <label className="block text-gray-700 font-semibold mb-1">Price (KD) *</label>
+                                <label className="block text-gray-700 font-semibold mb-1">Price (RM) *</label>
                                 <input
                                     type="number"
                                     step="0.01"
@@ -615,7 +622,7 @@ export default function MenuManagement() {
                                                 )}
 
                                                 <div className="flex justify-between items-center py-2 border-t border-b">
-                                                    <span className="text-2xl font-bold text-orange-600">{item.price} KD</span>
+                                                    <span className="text-2xl font-bold text-orange-600">{item.price} RM</span>
                                                     {item.quantity < 100 && (
                                                         <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">
                                                             Stock: {item.quantity}

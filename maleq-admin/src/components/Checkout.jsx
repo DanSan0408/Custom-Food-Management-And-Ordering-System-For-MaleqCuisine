@@ -1,8 +1,10 @@
-import React, { useContext, useState, useEffect } from 'react';
+import { useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { OrderContext } from '../context/OrderContext';
+import { OrderContext } from '../context/orderContextValue';
 import Cart from './Cart';
 import axios from 'axios';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
 export default function Checkout() {
     const {
@@ -17,8 +19,6 @@ export default function Checkout() {
         dineInTime,
         dineInPax,
         cart,
-        calculateSubtotal,
-        calculateTotal,
         resetOrder,
         setCurrentStep
     } = useContext(OrderContext);
@@ -27,14 +27,14 @@ export default function Checkout() {
     const [error, setError] = useState(null);
     const navigate = useNavigate();
 
-    const [paymentMethod, setPaymentMethod] = useState('qr_code');
+    const [paymentMethod, setPaymentMethod] = useState('gateway');
     const [qrCodeUrl, setQrCodeUrl] = useState(null);
     const [receiptImage, setReceiptImage] = useState(null);
 
     useEffect(() => {
         const fetchSettings = async () => {
             try {
-                const res = await axios.get('http://localhost:5000/api/payment/settings');
+                const res = await axios.get(`${API_BASE}/api/payment/settings`);
                 if (res.data.settings && res.data.settings.qr_code_url) {
                     setQrCodeUrl(res.data.settings.qr_code_url);
                 }
@@ -51,23 +51,23 @@ export default function Checkout() {
 
     const validateForm = () => {
         if (!customerInfo.name.trim()) {
-            setError('Please enter your name');
+            setError('Please enter your full name.');
             return false;
         }
         if (!customerInfo.phone.trim()) {
-            setError('Please enter your phone number');
+            setError('Please enter your mobile phone number for order updates.');
             return false;
         }
         if (cart.length === 0) {
-            setError('Your cart is empty');
+            setError('Your food tray is empty. Please add dishes before checkout.');
             return false;
         }
         if (orderType === 'delivery' && !deliveryAddress.trim()) {
-            setError('Please enter your delivery address');
+            setError('Please provide your complete delivery address or room/faculty info.');
             return false;
         }
         if (paymentMethod === 'qr_code' && !receiptImage) {
-            setError('Please upload your payment receipt');
+            setError('Please attach your payment receipt or transfer screenshot.');
             return false;
         }
         return true;
@@ -106,7 +106,7 @@ export default function Checkout() {
             }
 
             const response = await axios.post(
-                'http://localhost:5000/api/orders/create',
+                `${API_BASE}/api/orders/create`,
                 orderData,
                 { headers }
             );
@@ -119,19 +119,32 @@ export default function Checkout() {
                     const formData = new FormData();
                     formData.append('receipt', receiptImage);
                     try {
-                        const receiptHeaders = { 'Content-Type': 'multipart/form-data' };
+                        const receiptHeaders = { 'Content-Type': 'multipart/form-data', 'X-Order-Token': response.data.trackingToken };
                         if (token) receiptHeaders['Authorization'] = `Bearer ${token}`;
-                        await axios.post(`http://localhost:5000/api/payment/orders/${orderId}/receipt`, formData, {
+                        await axios.post(`${API_BASE}/api/payment/orders/${orderId}/receipt`, formData, {
                             headers: receiptHeaders
                         });
                     } catch (receiptErr) {
                         console.error('Failed to upload receipt', receiptErr);
+                        localStorage.setItem('lastOrderTrackingToken', response.data.trackingToken);
+                        resetOrder();
+                        navigate(`/track-order/${response.data.trackingToken}`, { replace: true, state: { paymentError: 'Your order was placed, but your receipt could not be uploaded. Please contact the restaurant.' } });
+                        return;
                     }
                 }
 
                 if (paymentMethod === 'gateway') {
-                    alert('Redirecting to Billplz payment gateway (Placeholder)...');
-                    // In a real implementation, you would redirect the user to a gateway URL provided by the backend.
+                    localStorage.setItem('lastOrderTrackingToken', response.data.trackingToken);
+                    localStorage.setItem('lastOrderPhone', customerInfo.phone.trim());
+                    try {
+                        const bill = await axios.post(`${API_BASE}/api/payment/billplz/create`, { trackingToken: response.data.trackingToken });
+                        resetOrder();
+                        window.location.assign(bill.data.url);
+                    } catch (paymentError) {
+                        resetOrder();
+                        navigate(`/track-order/${response.data.trackingToken}`, { replace: true, state: { paymentError: paymentError.response?.data?.message || 'Payment could not be started. Contact the restaurant.' } });
+                    }
+                    return;
                 }
 
                 localStorage.setItem('lastOrderId', String(orderId));
@@ -144,11 +157,10 @@ export default function Checkout() {
                     navigate(`/track-order/${response.data.trackingToken}`, { replace: true });
                 } else {
                     navigate('/customer/dashboard', { replace: true });
-                    alert('Order placed successfully.');
                 }
             }
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to create order. Please try again.');
+            setError(err.response?.data?.message || 'Failed to place order. Please review your details and try again.');
             console.error(err);
         } finally {
             setSubmitting(false);
@@ -156,180 +168,200 @@ export default function Checkout() {
     };
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Main Form */}
-            <div className="lg:col-span-2 space-y-6">
-                <h2 className="text-2xl font-black tracking-tight text-slate-900">Checkout</h2>
-
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            {/* Main Form (Left 7 Cols) */}
+            <div className="lg:col-span-7 space-y-6">
+                
                 {error && (
-                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                        {error}
+                    <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-3 animate-fade-in-up">
+                        <svg className="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <div>
+                            <p className="font-bold text-red-800">Please check your details</p>
+                            <p className="mt-0.5 text-xs text-red-700">{error}</p>
+                        </div>
                     </div>
                 )}
 
-                {/* Customer Information */}
-                <div className="space-y-4">
-                    <h3 className="text-lg font-bold text-slate-900">Customer Information</h3>
+                {/* Section 1: Customer Contact Details */}
+                <div className="card p-6 rounded-3xl border border-slate-200 space-y-4">
+                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                        <span className="w-6 h-6 rounded-full bg-orange-100 text-[#de4f02] flex items-center justify-center text-xs font-bold">1</span>
+                        <h3 className="font-display text-lg font-black text-slate-900">Your Contact Details</h3>
+                    </div>
 
-                    <div>
-                        <label className="label">Full Name *</label>
-                        <input
-                            type="text"
-                            value={customerInfo.name}
-                            onChange={(e) => handleInputChange('name', e.target.value)}
-                            placeholder="Enter your full name"
-                            className="input"
-                        />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label className="label" htmlFor="checkout-name">Recipient Name *</label>
+                            <input
+                                id="checkout-name"
+                                type="text"
+                                value={customerInfo.name}
+                                onChange={(e) => handleInputChange('name', e.target.value)}
+                                placeholder="Your full name"
+                                className="input"
+                                required
+                            />
+                        </div>
+
+                        <div>
+                            <label className="label" htmlFor="checkout-phone">Mobile Phone (WhatsApp) *</label>
+                            <input
+                                id="checkout-phone"
+                                type="tel"
+                                value={customerInfo.phone}
+                                onChange={(e) => handleInputChange('phone', e.target.value)}
+                                placeholder="e.g. 012-3456789"
+                                className="input"
+                                required
+                            />
+                        </div>
                     </div>
 
                     <div>
-                        <label className="label">Phone Number *</label>
+                        <label className="label" htmlFor="checkout-email">Email (Optional - for receipt copy)</label>
                         <input
-                            type="tel"
-                            value={customerInfo.phone}
-                            onChange={(e) => handleInputChange('phone', e.target.value)}
-                            placeholder="Enter your phone number"
-                            className="input"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="label">Email Address (Optional)</label>
-                        <input
+                            id="checkout-email"
                             type="email"
                             value={customerInfo.email}
                             onChange={(e) => handleInputChange('email', e.target.value)}
-                            placeholder="Enter your email address"
+                            placeholder="you@university.edu.my"
                             className="input"
                         />
                     </div>
 
                     {orderType === 'delivery' && (
                         <div>
-                            <label className="label">Delivery Address *</label>
+                            <label className="label" htmlFor="checkout-address">Delivery Address & Hostel / Room Number *</label>
                             <textarea
+                                id="checkout-address"
                                 value={deliveryAddress}
                                 onChange={(e) => setDeliveryAddress(e.target.value)}
-                                placeholder="Enter your delivery address"
-                                className="input resize-none"
-                                rows="4"
+                                placeholder="E.g. Kolej Kediaman Tuanku Canselor, Block C Room 302, Universiti Malaya"
+                                className="input resize-none h-24"
+                                rows="3"
+                                required
                             />
-                            <p className="text-sm text-slate-500 mt-1">Please be as detailed as possible for fast delivery</p>
+                            <p className="text-[11px] text-slate-400 mt-1 font-medium">
+                                Include building name, room/unit number, and lobby meetup instructions.
+                            </p>
                         </div>
                     )}
                 </div>
 
-                {/* Payment Method */}
-                <div className="space-y-4">
-                    <h3 className="text-lg font-bold text-slate-900">Payment Method</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <label className={`cursor-pointer rounded-2xl border-2 p-4 text-center transition-all ${paymentMethod === 'gateway' ? 'border-orange-500 bg-orange-50 shadow-sm' : 'border-slate-200 bg-white hover:border-orange-300'}`}>
-                            <input type="radio" name="paymentMethod" value="gateway" checked={paymentMethod === 'gateway'} onChange={() => setPaymentMethod('gateway')} className="hidden" />
-                            <span className="block text-2xl mb-2">💳</span>
-                            <span className="block font-bold text-slate-900">Online Payment (Billplz)</span>
-                        </label>
-                        <label className={`cursor-pointer rounded-2xl border-2 p-4 text-center transition-all ${paymentMethod === 'qr_code' ? 'border-orange-500 bg-orange-50 shadow-sm' : 'border-slate-200 bg-white hover:border-orange-300'}`}>
-                            <input type="radio" name="paymentMethod" value="qr_code" checked={paymentMethod === 'qr_code'} onChange={() => setPaymentMethod('qr_code')} className="hidden" />
-                            <span className="block text-2xl mb-2">📱</span>
-                            <span className="block font-bold text-slate-900">QR Pay</span>
-                        </label>
+                {/* Section 2: Payment Method */}
+                <div className="card p-6 rounded-3xl border border-slate-200 space-y-4">
+                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                        <span className="w-6 h-6 rounded-full bg-orange-100 text-[#de4f02] flex items-center justify-center text-xs font-bold">2</span>
+                        <h3 className="font-display text-lg font-black text-slate-900">Payment Method</h3>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setPaymentMethod('gateway')}
+                            className={`p-4 rounded-2xl border-2 text-left flex flex-col justify-between transition-all ${
+                                paymentMethod === 'gateway'
+                                    ? 'border-[#de4f02] bg-orange-50/50 shadow-sm'
+                                    : 'border-slate-200 bg-white hover:border-slate-300'
+                            }`}
+                        >
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="font-bold text-sm text-slate-900">FPX Online Banking</span>
+                                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-100 text-[#de4f02]">Instant</span>
+                            </div>
+                            <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                                Pay securely with Maybank2u, CIMB Clicks, Bank Islam, RHB, and all Malaysian banks via Billplz.
+                            </p>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setPaymentMethod('qr_code')}
+                            className={`p-4 rounded-2xl border-2 text-left flex flex-col justify-between transition-all ${
+                                paymentMethod === 'qr_code'
+                                    ? 'border-[#de4f02] bg-orange-50/50 shadow-sm'
+                                    : 'border-slate-200 bg-white hover:border-slate-300'
+                            }`}
+                        >
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="font-bold text-sm text-slate-900">DuitNow QR Pay</span>
+                                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Manual</span>
+                            </div>
+                            <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                                Scan our DuitNow QR with Touch 'n Go eWallet, MAE, or GrabPay, then upload transfer slip.
+                            </p>
+                        </button>
                     </div>
 
                     {paymentMethod === 'qr_code' && (
-                        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 space-y-4 mt-4">
-                            <p className="text-sm text-amber-800 font-medium text-center">Please scan the QR code to make payment, then upload your receipt below to complete the order.</p>
+                        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 space-y-4 animate-fade-in-up">
+                            <p className="text-xs font-semibold text-amber-900 text-center">
+                                Scan the kitchen QR code below, complete your transfer, and attach your transaction screenshot.
+                            </p>
                             {qrCodeUrl ? (
-                                <img src={`http://localhost:5000${qrCodeUrl}`} alt="Payment QR Code" className="w-48 h-auto mx-auto border border-slate-200 rounded-lg shadow-sm" />
+                                <img 
+                                    src={`${API_BASE}${qrCodeUrl}`} 
+                                    alt="Payment QR Code" 
+                                    className="w-44 h-auto mx-auto border border-white rounded-2xl shadow-sm" 
+                                />
                             ) : (
-                                <div className="w-48 h-48 bg-amber-100 mx-auto rounded-lg flex items-center justify-center text-sm text-amber-700 text-center p-4">QR Code not set by admin</div>
+                                <div className="w-44 h-44 bg-amber-100 mx-auto rounded-2xl flex items-center justify-center text-xs text-amber-800 text-center p-4 font-bold">
+                                    QR Code loaded from kitchen settings
+                                </div>
                             )}
                             <div>
-                                <label className="label text-amber-900">Upload Payment Receipt *</label>
-                                <input type="file" accept="image/*" onChange={(e) => setReceiptImage(e.target.files[0])} className="input bg-white border-amber-200 focus:border-amber-500 focus:ring-amber-500" />
+                                <label className="label text-amber-900" htmlFor="receipt-upload">Upload Transfer Screenshot *</label>
+                                <input 
+                                    id="receipt-upload"
+                                    type="file" 
+                                    accept="image/*" 
+                                    onChange={(e) => setReceiptImage(e.target.files[0])} 
+                                    className="input bg-white border-amber-200" 
+                                    required
+                                />
                             </div>
                         </div>
                     )}
+
                     {paymentMethod === 'gateway' && (
-                        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                            <p className="text-slate-600 text-sm font-medium">You will be redirected to the secure Billplz payment gateway after placing the order.</p>
+                        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 font-medium flex items-center gap-3">
+                            <span className="text-xl">🔒</span>
+                            <span>You will be routed to the official Billplz FPX gateway to securely choose your preferred bank.</span>
                         </div>
                     )}
                 </div>
 
-                {/* Order Details Summary */}
-                <div className="space-y-4">
-                    <h3 className="text-lg font-bold text-slate-900">Order Details</h3>
-
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-3 text-sm">
-                        <div className="flex justify-between">
-                            <span className="text-slate-600">Order Type:</span>
-                            <span className="font-bold text-slate-900">
-                                {orderType === 'delivery' && '🚚 Delivery'}
-                                {orderType === 'pickup' && '🏪 Pickup'}
-                                {orderType === 'dine_in' && '🍽️ Dine In'}
+                {/* Submit Actions */}
+                <div className="pt-2">
+                    <button
+                        type="button"
+                        onClick={handleSubmitOrder}
+                        disabled={submitting}
+                        className="btn-base btn-primary w-full py-4 text-base font-bold rounded-2xl shadow-lg"
+                    >
+                        {submitting ? (
+                            <span className="flex items-center gap-2">
+                                <div className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                Processing Order...
                             </span>
-                        </div>
-
-                        {orderType === 'delivery' && (
-                            <div className="flex justify-between gap-4">
-                                <span className="text-slate-600">Address:</span>
-                                <span className="font-bold text-slate-900 text-right max-w-xs">{deliveryAddress || 'Not provided yet'}</span>
-                            </div>
+                        ) : (
+                            <span>Place & Pay Order →</span>
                         )}
-
-                        {orderType === 'dine_in' && (
-                            <div className="space-y-2 pt-1">
-                                <div className="flex justify-between">
-                                    <span className="text-slate-600">Booking Time:</span>
-                                    <span className="font-bold text-slate-900">{dineInTime}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-slate-600">Number of Guests:</span>
-                                    <span className="font-bold text-slate-900">{dineInPax} Pax</span>
-                                </div>
-                                {tableNumber && (
-                                    <div className="flex justify-between">
-                                        <span className="text-slate-600">Table Preference:</span>
-                                        <span className="font-bold text-slate-900">{tableNumber}</span>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        <div className="flex justify-between">
-                            <span className="text-slate-600">Items:</span>
-                            <span className="font-bold text-slate-900">{cart.length} item(s)</span>
-                        </div>
-                    </div>
+                    </button>
                 </div>
 
-                {/* Submit Button */}
-                <button
-                    onClick={handleSubmitOrder}
-                    disabled={submitting}
-                    className={`btn-base w-full justify-center py-3 text-base ${
-                        submitting
-                            ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                            : 'bg-orange-500 text-white hover:bg-orange-600'
-                    }`}
-                >
-                    {submitting ? 'Processing...' : 'Place Order'}
-                </button>
-
-                <button
-                    onClick={() => setCurrentStep('order')}
-                    className="btn-base w-full justify-center py-3 text-base border border-slate-200 bg-white text-slate-700 hover:border-amber-500 hover:text-amber-700"
-                >
-                    Back to Menu
-                </button>
             </div>
 
-            {/* Cart Summary Sidebar */}
-            <div className="lg:col-span-1">
-                <div className="sticky top-24 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            {/* Cart & Fulfillment Summary (Right 5 Cols) */}
+            <div className="lg:col-span-5">
+                <div className="sticky top-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
                     <Cart />
                 </div>
             </div>
+
         </div>
     );
 }
