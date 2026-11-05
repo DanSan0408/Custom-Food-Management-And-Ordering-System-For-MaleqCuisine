@@ -52,10 +52,7 @@ export default function PaymentManagement() {
     }, [token]);
 
     useEffect(() => {
-        // Starting the request also sets its loading or authentication state.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchData();
-        // Optional: auto-refresh pending orders
         const interval = setInterval(fetchData, 10000);
         return () => clearInterval(interval);
     }, [fetchData]);
@@ -128,61 +125,83 @@ export default function PaymentManagement() {
 
     return (
         <div className="space-y-8">
-            <div>
-                <h2 className="text-2xl font-black tracking-tight text-slate-900">Payment Management</h2>
-                <p className="text-sm font-medium text-slate-600 mt-2">Manage your QR Pay settings and manually verify uploaded customer receipts.</p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 className="text-2xl font-semibold text-[var(--ink)]">Payment & receipt audit</h2>
+                    <p className="text-sm text-[var(--muted)]">Audit uploaded bank receipts and configure the outlet DuitNow QR pay gateway.</p>
+                </div>
+                <button
+                    type="button"
+                    onClick={fetchData}
+                    className="btn outline"
+                >
+                    Refresh receipts
+                </button>
             </div>
 
             {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
-                    {error}
+                <div className="tag tl text-sm py-2 px-3 rounded w-full justify-between">
+                    <span>{error}</span>
+                    <button onClick={() => setError('')} className="font-bold">✕</button>
                 </div>
             )}
             {success && (
-                <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-green-700">
-                    {success}
+                <div className="tag t2 text-sm py-2 px-3 rounded w-full justify-between">
+                    <span>{success}</span>
+                    <button onClick={() => setSuccess('')} className="font-bold">✕</button>
                 </div>
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Pending Verifications */}
                 <div className="space-y-4">
-                    <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                        <span>⏳</span> Pending Verifications ({pendingOrders.length})
-                    </h3>
+                    <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-[var(--ink)]">
+                            Pending receipts ({pendingOrders.length})
+                        </h3>
+                        <span className="text-xs text-[var(--muted)]">Auto-syncs every 10s</span>
+                    </div>
                     
                     {pendingOrders.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 py-12 text-center">
-                            <span className="text-4xl mb-4">✅</span>
-                            <p className="text-sm font-bold text-slate-900">All caught up!</p>
-                            <p className="text-xs text-slate-500 mt-1">No pending payments to verify.</p>
+                        <div className="card p-12 text-center text-[var(--muted)] bg-[var(--ground)]">
+                            <p className="font-semibold text-base text-[var(--ink)]">No pending payments</p>
+                            <p className="text-xs mt-1">All uploaded receipts have been audited.</p>
                         </div>
                     ) : (
                         <div className="space-y-4">
                             {pendingOrders.map(order => (
-                                <div key={order.id} className="rounded-3xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
-                                    <div className="flex justify-between items-start mb-4">
+                                <div key={order.id} className="card p-5 space-y-4">
+                                    <div className="flex justify-between items-start pb-3 border-b border-[var(--rule)]">
                                         <div>
-                                            <p className="font-bold text-slate-900">Order #{order.order_number || order.id}</p>
-                                            <p className="text-sm text-slate-700">{order.customer_name} ({order.customer_phone})</p>
+                                            <p className="font-semibold text-sm text-[var(--ink)]">
+                                                Order #{order.order_number || order.id}
+                                            </p>
+                                            <p className="text-xs text-[var(--muted)] mt-0.5">
+                                                {order.customer_name} · {order.customer_phone}
+                                            </p>
                                         </div>
                                         <div className="text-right">
-                                            <p className="font-black text-amber-900">RM {Number(order.total).toFixed(2)}</p>
-                                            <p className="text-xs text-slate-500">{new Date(order.created_at).toLocaleTimeString()}</p>
+                                            <p className="font-semibold text-base text-[var(--ink)]">
+                                                RM {Number(order.total).toFixed(2)}
+                                            </p>
+                                            <p className="text-[11px] text-[var(--muted)]">
+                                                {new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                            </p>
                                         </div>
                                     </div>
                                     
-                                    <div className="flex flex-col gap-3">
-                                        <div className="w-full flex justify-center bg-white rounded-xl border border-amber-100 p-2">
+                                    <div className="space-y-3">
+                                        <div className="w-full flex justify-center bg-[var(--ground)] rounded-lg border border-[var(--rule)] p-3">
                                             <ReceiptViewer orderId={order.id} />
                                         </div>
                                         
                                         <button
+                                            type="button"
                                             disabled={verifyingOrderId === order.id}
                                             onClick={() => handleVerifyPayment(order.id)}
-                                            className="w-full btn-base justify-center bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+                                            className="btn accent w-full"
                                         >
-                                            {verifyingOrderId === order.id ? 'Verifying...' : 'Verify Payment'}
+                                            {verifyingOrderId === order.id ? 'Verifying…' : 'Approve & Mark as Paid'}
                                         </button>
                                     </div>
                                 </div>
@@ -192,45 +211,54 @@ export default function PaymentManagement() {
                 </div>
 
                 {/* QR Code Settings */}
-                <div className="space-y-6">
-                    <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                        <span>📱</span> QR Pay Settings
+                <div className="space-y-4">
+                    <h3 className="text-lg font-semibold text-[var(--ink)]">
+                        DuitNow QR pay settings
                     </h3>
                     
-                    <form onSubmit={handleUpdatePaymentSettings} className="space-y-4 rounded-3xl border border-slate-200 bg-slate-50 p-6">
-                        <div>
-                            <label className="label">Upload QR Code Image</label>
+                    <form onSubmit={handleUpdatePaymentSettings} className="card p-6 space-y-4">
+                        <label className="fld mb-0">
+                            Upload new DuitNow QR image
                             <input
                                 type="file"
                                 accept="image/*"
                                 onChange={handlePaymentImageChange}
-                                className="input bg-white"
+                                className="mt-1"
                             />
-                            <p className="text-xs text-slate-500 mt-2 font-medium">This QR code will be displayed to customers when they select QR Pay during checkout.</p>
-                            {paymentForm.image_preview && (
+                        </label>
+                        <p className="text-xs text-[var(--muted)]">
+                            This QR is presented to customers who choose DuitNow QR at checkout.
+                        </p>
+
+                        {paymentForm.image_preview && (
+                            <div className="p-3 bg-[var(--ground)] rounded-lg border border-[var(--rule)] text-center">
+                                <span className="text-xs text-[var(--muted)] block mb-2">New QR Preview:</span>
                                 <img
                                     src={getImageUrl(paymentForm.image_preview)}
                                     alt="QR preview"
-                                    className="mt-3 h-48 w-auto rounded-2xl object-cover shadow-sm mx-auto"
+                                    className="h-44 w-auto rounded-lg object-contain shadow-xs mx-auto bg-white p-2 border border-[var(--rule)]"
                                 />
-                            )}
-                        </div>
+                            </div>
+                        )}
+
                         <button
                             type="submit"
                             disabled={loading || !paymentForm.image_file}
-                            className="btn-base bg-orange-500 text-white hover:bg-orange-600 disabled:opacity-50 w-full justify-center"
+                            className="btn accent w-full"
                         >
-                            {loading ? 'Uploading...' : 'Save QR Code'}
+                            {loading ? 'Uploading…' : 'Save QR code'}
                         </button>
                     </form>
 
                     {paymentSettings && paymentSettings.qr_code_url && (
-                        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm text-center">
-                            <h4 className="text-sm font-bold text-slate-900 mb-4 uppercase tracking-wider">Current Active QR Code</h4>
+                        <div className="card p-6 text-center space-y-3">
+                            <h4 className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider">
+                                Currently active QR code
+                            </h4>
                             <img 
                                 src={getImageUrl(paymentSettings.qr_code_url)} 
                                 alt="Current QR Code" 
-                                className="h-64 w-auto rounded-xl object-contain border border-slate-100 p-2 mx-auto bg-slate-50" 
+                                className="h-56 w-auto rounded-lg object-contain border border-[var(--rule)] p-3 mx-auto bg-white shadow-xs" 
                             />
                         </div>
                     )}
@@ -238,44 +266,56 @@ export default function PaymentManagement() {
             </div>
 
             {/* Payment Logs Section */}
-            <div className="space-y-4">
-                <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                    <span>📋</span> Payment Logs
+            <div className="space-y-3">
+                <h3 className="text-lg font-semibold text-[var(--ink)]">
+                    Payment audit log
                 </h3>
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <table className="w-full text-sm">
+                <div className="card p-0 overflow-hidden">
+                    <table>
                         <thead>
-                            <tr className="border-b border-slate-100 bg-slate-50">
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Order</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Customer</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Amount</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Method</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Status</th>
-                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Date</th>
+                            <tr>
+                                <th>Order</th>
+                                <th>Customer</th>
+                                <th>Amount</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                                <th>Date & Time</th>
                             </tr>
                         </thead>
                         <tbody>
                             {paymentLogs.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="px-4 py-8 text-center text-slate-500 font-medium">No completed payment logs found.</td>
+                                    <td colSpan="6" className="text-center text-[var(--muted)] py-8">
+                                        No completed payment logs recorded yet.
+                                    </td>
                                 </tr>
                             ) : (
                                 paymentLogs.map(log => (
-                                    <tr key={log.id} className="border-b border-slate-50 transition hover:bg-slate-50/50">
-                                        <td className="px-4 py-4 text-sm font-semibold text-slate-900">#{log.order_number || log.id}</td>
-                                        <td className="px-4 py-4 text-sm text-slate-700">{log.customer_name} <br/><span className="text-xs text-slate-500">{log.customer_phone}</span></td>
-                                        <td className="px-4 py-4 text-sm font-bold text-slate-900">RM {Number(log.total).toFixed(2)}</td>
-                                        <td className="px-4 py-4 text-sm capitalize text-slate-700">{(log.payment_method || '').replace('_', ' ')}</td>
-                                        <td className="px-4 py-4 text-sm">
-                                            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                                log.payment_status === 'paid' ? 'bg-green-100 text-green-800' :
-                                                log.payment_status === 'failed' ? 'bg-red-100 text-red-800' :
-                                                'bg-slate-100 text-slate-700'
+                                    <tr key={log.id}>
+                                        <td className="font-semibold text-[var(--ink)]">
+                                            #{log.order_number || log.id}
+                                        </td>
+                                        <td>
+                                            <div className="text-[var(--ink)]">{log.customer_name}</div>
+                                            <div className="text-xs text-[var(--muted)]">{log.customer_phone}</div>
+                                        </td>
+                                        <td className="font-semibold text-[var(--ink)]">
+                                            RM {Number(log.total).toFixed(2)}
+                                        </td>
+                                        <td className="capitalize text-[var(--muted)]">
+                                            {(log.payment_method || '').replace('_', ' ')}
+                                        </td>
+                                        <td>
+                                            <span className={`tag ${
+                                                log.payment_status === 'paid' ? 't2' :
+                                                log.payment_status === 'failed' ? 'tl' : 't3'
                                             }`}>
-                                                {(log.payment_status || '').toUpperCase()}
+                                                {log.payment_status ? log.payment_status.toUpperCase() : 'PENDING'}
                                             </span>
                                         </td>
-                                        <td className="px-4 py-4 text-sm text-slate-600">{new Date(log.updated_at).toLocaleString()}</td>
+                                        <td className="text-xs text-[var(--muted)]">
+                                            {new Date(log.updated_at).toLocaleString()}
+                                        </td>
                                     </tr>
                                 ))
                             )}

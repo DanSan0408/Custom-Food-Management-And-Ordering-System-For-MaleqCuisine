@@ -3,6 +3,8 @@ import { OrderContext } from '../context/orderContextValue';
 import MenuSelector from './MenuSelector';
 import axios from 'axios';
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+
 export default function DeliveryFlow() {
     const [sessions, setSessions] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -11,11 +13,10 @@ export default function DeliveryFlow() {
     
     const { deliverySessionId, setDeliverySessionId, setCurrentStep } = useContext(OrderContext);
 
-
     const fetchDeliverySessions = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await axios.get('http://localhost:5000/api/orders/delivery-sessions');
+            const response = await axios.get(`${API_BASE}/api/orders/delivery-sessions`);
             setSessions(response.data.sessions || []);
             setError(null);
         } catch (err) {
@@ -27,11 +28,8 @@ export default function DeliveryFlow() {
     }, []);
 
     useEffect(() => {
-        // Starting the request also sets its loading or authentication state.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchDeliverySessions();
     }, [fetchDeliverySessions]);
-
 
     const canSelectSession = (session) => {
         return session.current_orders < session.max_orders;
@@ -57,7 +55,7 @@ export default function DeliveryFlow() {
     if (loading) {
         return (
             <div className="flex justify-center items-center py-12">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-orange-500"></div>
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent"></div>
             </div>
         );
     }
@@ -65,106 +63,105 @@ export default function DeliveryFlow() {
     if (showSessions) {
         return (
             <div className="space-y-6">
-                <h2 className="text-2xl font-black tracking-tight text-slate-900">Choose Delivery Session</h2>
+                <div>
+                    <span className="tag tm mb-2">Campus delivery</span>
+                    <h2 style={{ fontSize: '24px' }}>Choose a delivery session</h2>
+                    <p className="muted text-sm mt-1">
+                        Select a morning or evening delivery slot for your campus location.
+                    </p>
+                </div>
                 
                 {error && (
-                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <div className="card p-4 border border-[var(--late)] bg-[#FCE4E1] text-[var(--late)] text-sm">
                         {error}
                     </div>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {sessions.map(session => (
-                        <div
-                            key={session.id}
-                            className={`rounded-3xl border-2 p-5 transition ${
-                                deliverySessionId === session.id
-                                    ? 'border-orange-500 bg-orange-50'
-                                    : 'border-gray-300'
-                            } ${!canSelectSession(session) ? 'opacity-50' : ''}`}
-                        >
-                            <div className="flex justify-between items-start mb-3">
-                                <div>
-                                    <h3 className="font-bold text-lg text-slate-900">
-                                        {session.session_type === 'morning' ? '🌅 Morning' : '🌙 Evening'} Session
-                                    </h3>
-                                    <p className="text-slate-600 text-sm font-medium">{session.start_time} - {session.end_time}</p>
-                                </div>
-                                <div className="text-right">
-                                    <p className="font-bold text-sm text-slate-900">
-                                        {session.max_orders - session.current_orders} spots left
-                                    </p>
-                                    <p className="text-xs text-slate-500 font-medium">of {session.max_orders} available</p>
-                                </div>
-                            </div>
+                    {sessions.map(session => {
+                        const available = canSelectSession(session);
+                        const isSelected = deliverySessionId === session.id;
+                        const spotsLeft = session.max_orders - session.current_orders;
 
-                            <div className="w-full bg-slate-200 rounded-full h-2 mb-5">
-                                <div
-                                    className="bg-orange-500 h-2 rounded-full transition"
-                                    style={{ width: `${(session.current_orders / session.max_orders) * 100}%` }}
-                                ></div>
-                            </div>
-
-                            <button
-                                onClick={() => handleSelectSession(session.id)}
-                                disabled={!canSelectSession(session)}
-                                className={`btn-base w-full justify-center ${
-                                    canSelectSession(session)
-                                        ? 'bg-orange-500 text-white hover:bg-orange-600'
-                                        : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                                }`}
+                        return (
+                            <div
+                                key={session.id}
+                                className={`card p-5 flex flex-col justify-between transition-all ${
+                                    isSelected ? 'border-[var(--accent)] shadow-sm' : ''
+                                } ${!available ? 'opacity-50' : ''}`}
                             >
-                                {canSelectSession(session) ? 'Select' : 'Full'}
-                            </button>
-                        </div>
-                    ))}
+                                <div>
+                                    <div className="flex justify-between items-start mb-2">
+                                        <h3 style={{ fontSize: '18px' }}>
+                                            {session.session_type === 'morning' ? '🌅 Morning' : '🌙 Evening'} session
+                                        </h3>
+                                        <span className={`tag ${available ? 't2' : 'tl'}`}>
+                                            {available ? `${spotsLeft} spots left` : 'Full'}
+                                        </span>
+                                    </div>
+                                    <p className="muted text-sm">
+                                        Time window: {session.start_time} – {session.end_time}
+                                    </p>
+                                </div>
+
+                                <div className="mt-4 pt-3 border-t border-[var(--rule)]">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSelectSession(session.id)}
+                                        disabled={!available}
+                                        className={`btn w-full ${isSelected ? 'accent' : available ? 'outline' : 'outline'}`}
+                                    >
+                                        {available ? (isSelected ? 'Selected' : 'Select session') : 'Session full'}
+                                    </button>
+                                </div>
+                            </div>
+                        );
+                    })}
                 </div>
 
                 {sessions.length === 0 && (
-                    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 py-12 text-center text-slate-600 font-medium">
-                        No delivery sessions available
+                    <div className="card p-12 text-center muted">
+                        No delivery sessions available for today.
                     </div>
                 )}
             </div>
         );
     }
 
+    const currentSession = sessions.find(s => s.id === deliverySessionId);
+
     return (
         <div className="space-y-6">
-            {/* Selected Session Display */}
-            {deliverySessionId && (
-                <div className="rounded-2xl border border-amber-300 bg-amber-50/50 p-4">
-                    <div className="flex justify-between items-start">
-                        <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-amber-700">Selected Delivery Session</p>
-                            <p className="mt-1 text-lg font-bold text-slate-900">
-                                {sessions.find(s => s.id === deliverySessionId)?.session_type === 'morning' ? '🌅 Morning' : '🌙 Evening'} (
-                                {sessions.find(s => s.id === deliverySessionId)?.start_time} - {sessions.find(s => s.id === deliverySessionId)?.end_time})
-                            </p>
+            {/* Selected Session Banner */}
+            {currentSession && (
+                <div className="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span className="tag tm mb-1">Selected delivery session</span>
+                        <div className="font-semibold text-[var(--ink)] text-base">
+                            {currentSession.session_type === 'morning' ? 'Morning Session' : 'Evening Session'} ({currentSession.start_time} – {currentSession.end_time})
                         </div>
-                        <button
-                            onClick={handleBackToSessions}
-                            className="text-sm font-bold text-amber-700 hover:text-amber-800 underline"
-                        >
-                            Change
-                        </button>
                     </div>
+                    <button
+                        type="button"
+                        onClick={handleBackToSessions}
+                        className="btn outline sm self-start sm:self-auto"
+                    >
+                        Change session
+                    </button>
                 </div>
             )}
 
             {/* Menu Selector */}
-            <div>
-                <MenuSelector />
-            </div>
+            <MenuSelector />
 
             {/* Proceed Button */}
             <button
+                type="button"
                 onClick={handleProceedToCheckout}
-                className="btn-base w-full justify-center bg-orange-500 text-white transition hover:bg-orange-600 py-3 text-base"
+                className="btn accent lg w-full"
             >
-                Proceed to Checkout
+                Proceed to checkout
             </button>
-
         </div>
     );
 }

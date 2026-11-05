@@ -1,6 +1,8 @@
 import { useCallback, useState, useEffect } from 'react';
 import axios from 'axios';
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+
 export default function SessionManagement() {
     const [sessions, setSessions] = useState([]);
     const [templates, setTemplates] = useState([]);
@@ -19,11 +21,11 @@ export default function SessionManagement() {
         is_active: true
     });
 
-    const token = localStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
 
     const fetchSessions = useCallback(async () => {
         try {
-            const response = await axios.get('http://localhost:5000/api/admin/sessions', {
+            const response = await axios.get(`${API_BASE}/api/admin/sessions`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             setSessions(response.data.sessions || []);
@@ -35,7 +37,7 @@ export default function SessionManagement() {
 
     const fetchTemplates = useCallback(async () => {
         try {
-            const response = await axios.get('http://localhost:5000/api/admin/sessions/templates', {
+            const response = await axios.get(`${API_BASE}/api/admin/sessions/templates`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             setTemplates(response.data.templates || []);
@@ -58,8 +60,6 @@ export default function SessionManagement() {
     }, [fetchSessions, fetchTemplates]);
 
     useEffect(() => {
-        // Starting the request also sets its loading or authentication state.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchAllData();
     }, [fetchAllData]);
 
@@ -103,7 +103,7 @@ export default function SessionManagement() {
         try {
             setTemplateSaving(true);
             await axios.put(
-                `http://localhost:5000/api/admin/sessions/templates/${sessionType}`,
+                `${API_BASE}/api/admin/sessions/templates/${sessionType}`,
                 {
                     start_time: template.start_time,
                     end_time: template.end_time,
@@ -112,8 +112,9 @@ export default function SessionManagement() {
                 { headers: { 'Authorization': `Bearer ${token}` } }
             );
             await fetchAllData();
+            setError(null);
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to save daily template');
+            setError(err.response?.data?.message || 'Failed to save template');
         } finally {
             setTemplateSaving(false);
         }
@@ -121,14 +122,18 @@ export default function SessionManagement() {
 
     const handleEnsureToday = async () => {
         try {
+            setLoading(true);
             await axios.post(
-                'http://localhost:5000/api/admin/sessions/ensure-daily',
+                `${API_BASE}/api/admin/sessions/ensure-today`,
                 {},
                 { headers: { 'Authorization': `Bearer ${token}` } }
             );
-            await fetchSessions();
+            await fetchAllData();
+            setError(null);
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to ensure today sessions');
+            setError(err.response?.data?.message || 'Failed to ensure daily sessions');
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -136,7 +141,7 @@ export default function SessionManagement() {
         const { name, value, type, checked } = e.target;
         setFormData(prev => ({
             ...prev,
-            [name]: type === 'checkbox' ? checked : (type === 'number' ? parseInt(value) : value)
+            [name]: type === 'checkbox' ? checked : (type === 'number' ? parseInt(value, 10) : value)
         }));
     };
 
@@ -146,13 +151,13 @@ export default function SessionManagement() {
         try {
             if (editingId) {
                 await axios.put(
-                    `http://localhost:5000/api/admin/sessions/${editingId}`,
+                    `${API_BASE}/api/admin/sessions/${editingId}`,
                     formData,
                     { headers: { 'Authorization': `Bearer ${token}` } }
                 );
             } else {
                 await axios.post(
-                    'http://localhost:5000/api/admin/sessions',
+                    `${API_BASE}/api/admin/sessions`,
                     formData,
                     { headers: { 'Authorization': `Bearer ${token}` } }
                 );
@@ -184,7 +189,7 @@ export default function SessionManagement() {
     const handleToggleStatus = async (sessionId, currentStatus) => {
         try {
             await axios.patch(
-                `http://localhost:5000/api/admin/sessions/${sessionId}/toggle`,
+                `${API_BASE}/api/admin/sessions/${sessionId}/toggle`,
                 { is_active: !currentStatus },
                 { headers: { 'Authorization': `Bearer ${token}` } }
             );
@@ -198,7 +203,7 @@ export default function SessionManagement() {
         if (window.confirm('Are you sure you want to reset the order count for this session?')) {
             try {
                 await axios.patch(
-                    `http://localhost:5000/api/admin/sessions/${sessionId}/reset-capacity`,
+                    `${API_BASE}/api/admin/sessions/${sessionId}/reset-capacity`,
                     {},
                     { headers: { 'Authorization': `Bearer ${token}` } }
                 );
@@ -224,72 +229,98 @@ export default function SessionManagement() {
     };
 
     if (loading) {
-        return <div className="text-center py-8"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div></div>;
+        return (
+            <div className="card p-12 text-center text-[var(--muted)]">
+                <p>Loading delivery session settings…</p>
+            </div>
+        );
     }
 
     return (
         <div className="space-y-6">
-            <div className="rounded-3xl border border-amber-300 bg-amber-50/50 p-6 space-y-4 animate-fade-in-up">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                    <div>
-                        <h3 className="text-lg font-bold text-slate-900">Everyday Default Sessions</h3>
-                        <p className="text-sm text-slate-600 font-medium mt-1">These are automatically ensured every day for customer ordering.</p>
-                    </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 className="text-2xl font-semibold text-[var(--ink)]">Delivery sessions</h2>
+                    <p className="text-sm text-[var(--muted)]">Manage daily delivery slots, capacity limits, and routine schedules.</p>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
                     <button
+                        type="button"
                         onClick={handleEnsureToday}
-                        className="btn-base bg-orange-500 text-white hover:bg-orange-600"
+                        className="btn outline"
                     >
-                        Ensure Today Sessions
+                        Ensure today's slots
                     </button>
+                    <button
+                        type="button"
+                        onClick={() => setShowForm(!showForm)}
+                        className="btn accent"
+                    >
+                        {showForm ? 'Cancel' : '+ New session'}
+                    </button>
+                </div>
+            </div>
+
+            {error && (
+                <div className="tag tl text-sm py-2 px-3 rounded w-full justify-between">
+                    <span>{error}</span>
+                    <button onClick={() => setError(null)} className="font-bold">✕</button>
+                </div>
+            )}
+
+            {/* Daily Routine Templates */}
+            <div className="card pn space-y-4">
+                <div>
+                    <h3 className="font-semibold text-base text-[var(--ink)]">Everyday default session templates</h3>
+                    <p className="text-xs text-[var(--muted)]">These templates are auto-instantiated every day for customer ordering.</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {['morning', 'evening'].map((sessionType) => {
                         const template = getTemplateByType(sessionType);
-                        const title = sessionType === 'morning' ? '🌅 Morning' : '🌙 Evening';
+                        const title = sessionType === 'morning' ? 'Morning / Lunch Slot' : 'Evening / Dinner Slot';
 
                         return (
-                            <div key={sessionType} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm">
-                                <h4 className="font-bold text-slate-900">{title}</h4>
+                            <div key={sessionType} className="card p-4 space-y-3 bg-[var(--ground)]">
+                                <h4 className="font-semibold text-sm text-[var(--ink)]">{title}</h4>
 
                                 <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label className="label">Start</label>
+                                    <label className="fld mb-0">
+                                        Start time
                                         <input
                                             type="time"
                                             value={template.start_time}
                                             onChange={(e) => handleTemplateChange(sessionType, 'start_time', e.target.value)}
-                                            className="input bg-slate-50 border-transparent focus:border-orange-500 focus:bg-white"
                                         />
-                                    </div>
-                                    <div>
-                                        <label className="label">End</label>
+                                    </label>
+                                    <label className="fld mb-0">
+                                        End time
                                         <input
                                             type="time"
                                             value={template.end_time}
                                             onChange={(e) => handleTemplateChange(sessionType, 'end_time', e.target.value)}
-                                            className="input bg-slate-50 border-transparent focus:border-orange-500 focus:bg-white"
                                         />
-                                    </div>
+                                    </label>
                                 </div>
 
-                                <div>
-                                    <label className="label">Max Orders</label>
+                                <label className="fld mb-0">
+                                    Order limit (Max capacity)
                                     <input
                                         type="number"
                                         min="1"
                                         value={template.max_orders}
                                         onChange={(e) => handleTemplateChange(sessionType, 'max_orders', e.target.value)}
-                                        className="input bg-slate-50 border-transparent focus:border-orange-500 focus:bg-white"
                                     />
-                                </div>
+                                </label>
 
                                 <button
+                                    type="button"
                                     onClick={() => handleTemplateSave(sessionType)}
                                     disabled={templateSaving}
-                                    className="btn-base w-full justify-center bg-slate-900 text-white hover:bg-amber-700 disabled:opacity-50"
+                                    className="btn primary w-full text-xs"
+                                    style={{ height: '36px' }}
                                 >
-                                    Save {title} Default
+                                    Save {sessionType === 'morning' ? 'morning' : 'evening'} default
                                 </button>
                             </div>
                         );
@@ -297,83 +328,69 @@ export default function SessionManagement() {
                 </div>
             </div>
 
-            <div className="flex justify-between items-center">
-                <h2 className="text-2xl font-black tracking-tight text-slate-900">Delivery Sessions</h2>
-                <button
-                    onClick={() => setShowForm(!showForm)}
-                    className="btn-base bg-orange-500 text-white hover:bg-orange-600"
-                >
-                    {showForm ? '✕ Cancel' : '+ Create Session'}
-                </button>
-            </div>
-
-            {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                    {error}
-                </div>
-            )}
-
-            {/* Add/Edit Form */}
+            {/* Add / Edit Form Modal/Card */}
             {showForm && (
-                <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6 space-y-4 animate-fade-in-up">
-                    <h3 className="text-lg font-bold text-slate-900">
-                        {editingId ? 'Edit Delivery Session' : 'Create New Delivery Session'}
-                    </h3>
+                <div className="card p-6 space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                        <h3 className="font-semibold text-base text-[var(--ink)]">
+                            {editingId ? 'Edit Session' : 'Create Specific Delivery Session'}
+                        </h3>
+                        <button type="button" onClick={handleCancel} className="text-xs text-[var(--muted)] hover:text-[var(--ink)]">
+                            Cancel
+                        </button>
+                    </div>
                     
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="label">Session Type *</label>
+                            <label className="fld">
+                                Session type *
                                 <select
                                     name="session_type"
                                     value={formData.session_type}
                                     onChange={handleInputChange}
+                                    className="h-[44px] border border-[#cfc9c0] rounded-lg px-3 bg-white text-sm"
                                     required
-                                    className="input bg-white"
                                 >
-                                    <option value="morning">🌅 Morning</option>
-                                    <option value="evening">🌙 Evening</option>
+                                    <option value="morning">Morning / Lunch Slot</option>
+                                    <option value="evening">Evening / Dinner Slot</option>
                                 </select>
-                            </div>
+                            </label>
 
-                            <div>
-                                <label className="label">Date *</label>
+                            <label className="fld">
+                                Date *
                                 <input
                                     type="date"
                                     name="date"
                                     value={formData.date}
                                     onChange={handleInputChange}
                                     required
-                                    className="input bg-white"
                                 />
-                            </div>
+                            </label>
 
-                            <div>
-                                <label className="label">Start Time *</label>
+                            <label className="fld">
+                                Start time *
                                 <input
                                     type="time"
                                     name="start_time"
                                     value={formData.start_time}
                                     onChange={handleInputChange}
                                     required
-                                    className="input bg-white"
                                 />
-                            </div>
+                            </label>
 
-                            <div>
-                                <label className="label">End Time *</label>
+                            <label className="fld">
+                                End time *
                                 <input
                                     type="time"
                                     name="end_time"
                                     value={formData.end_time}
                                     onChange={handleInputChange}
                                     required
-                                    className="input bg-white"
                                 />
-                            </div>
+                            </label>
 
-                            <div>
-                                <label className="label">Max Orders *</label>
+                            <label className="fld">
+                                Max capacity (Orders) *
                                 <input
                                     type="number"
                                     name="max_orders"
@@ -381,45 +398,46 @@ export default function SessionManagement() {
                                     onChange={handleInputChange}
                                     min="1"
                                     required
-                                    className="input bg-white"
                                 />
-                            </div>
+                            </label>
 
-                            <div>
-                                <label className="label">Current Orders</label>
+                            <label className="fld">
+                                Current order count
                                 <input
                                     type="number"
                                     name="current_orders"
                                     value={formData.current_orders}
                                     onChange={handleInputChange}
                                     min="0"
-                                    className="input bg-white"
                                 />
-                            </div>
+                            </label>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 pt-1">
                             <input
                                 type="checkbox"
+                                id="is_active"
                                 name="is_active"
                                 checked={formData.is_active}
                                 onChange={handleInputChange}
-                                className="h-4 w-4 rounded text-orange-500 focus:ring-orange-500"
+                                className="w-4 h-4 accent-[var(--accent)]"
                             />
-                            <label className="text-sm font-semibold text-slate-700">Open for Orders</label>
+                            <label htmlFor="is_active" className="text-sm font-medium text-[var(--ink)] cursor-pointer">
+                                Open for customer checkout
+                            </label>
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="flex gap-2.5 pt-3 border-t border-[var(--rule)]">
                             <button
                                 type="submit"
-                                className="btn-base bg-orange-500 text-white hover:bg-orange-600"
+                                className="btn accent"
                             >
-                                {editingId ? 'Update Session' : 'Create Session'}
+                                {editingId ? 'Update session' : 'Create session'}
                             </button>
                             <button
                                 type="button"
                                 onClick={handleCancel}
-                                className="btn-base border border-slate-200 bg-white text-slate-700 hover:border-amber-500 hover:text-amber-700"
+                                className="btn outline"
                             >
                                 Cancel
                             </button>
@@ -429,14 +447,11 @@ export default function SessionManagement() {
             )}
 
             {/* Sessions Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in-up stagger-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {sessions.length === 0 ? (
-                    <div className="col-span-full flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 py-16 text-center">
-                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50">
-                            <span className="text-2xl">📅</span>
-                        </div>
-                        <p className="text-sm font-semibold text-slate-900">No delivery sessions</p>
-                        <p className="mt-1 text-sm text-slate-500">Create a new session or ensure today's defaults.</p>
+                    <div className="col-span-full card p-12 text-center text-[var(--muted)] bg-[var(--ground)]">
+                        <p className="font-semibold text-base text-[var(--ink)]">No delivery sessions scheduled</p>
+                        <p className="text-xs mt-1">Create a new session or click "Ensure today's slots".</p>
                     </div>
                 ) : (
                     sessions.map(session => {
@@ -444,73 +459,74 @@ export default function SessionManagement() {
                         const isFull = session.current_orders >= session.max_orders;
                         
                         return (
-                            <div key={session.id} className="card flex flex-col transition hover:border-amber-300">
-                                {/* Header */}
-                                <div className="flex justify-between items-start mb-4">
+                            <div key={session.id} className="card p-5 flex flex-col justify-between space-y-4">
+                                <div className="flex justify-between items-start pb-3 border-b border-[var(--rule)]">
                                     <div>
-                                        <h4 className="text-lg font-bold text-slate-900">
-                                            {session.session_type === 'morning' ? '🌅' : '🌙'} {session.session_type.charAt(0).toUpperCase() + session.session_type.slice(1)}
+                                        <h4 className="font-semibold text-base text-[var(--ink)] capitalize">
+                                            {session.session_type} Slot
                                         </h4>
-                                        <p className="text-sm text-slate-500 font-medium mt-1">{session.date}</p>
-                                        <p className="text-sm font-bold text-slate-700">{session.start_time} - {session.end_time}</p>
+                                        <p className="text-xs text-[var(--muted)] mt-0.5">{session.date}</p>
+                                        <p className="text-xs font-medium text-[var(--ink)] mt-1">
+                                            {session.start_time} to {session.end_time}
+                                        </p>
                                     </div>
-                                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                                        session.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                                    }`}>
+                                    <span className={`tag ${session.is_active ? 't2' : 'tl'}`}>
                                         {session.is_active ? 'Open' : 'Closed'}
                                     </span>
                                 </div>
 
-                                {/* Capacity */}
-                                <div className="mb-4">
-                                    <div className="flex justify-between mb-2">
-                                        <span className="font-semibold text-slate-600 text-sm">Capacity</span>
-                                        <span className={`font-bold text-sm ${isFull && session.is_active ? 'text-red-600' : 'text-slate-900'}`}>
-                                            {session.current_orders} / {session.max_orders}
+                                {/* Capacity Bar */}
+                                <div>
+                                    <div className="flex justify-between text-xs mb-1.5">
+                                        <span className="text-[var(--muted)]">Capacity utilization</span>
+                                        <span className={`font-semibold ${isFull ? 'text-[var(--accent)]' : 'text-[var(--ink)]'}`}>
+                                            {session.current_orders} / {session.max_orders} orders
                                         </span>
                                     </div>
-                                    <div className="w-full bg-slate-100 rounded-full h-2">
+                                    <div className="w-full bg-[#EAE6DF] rounded-full h-2 overflow-hidden">
                                         <div
-                                            className={`h-2 rounded-full transition ${
-                                                isFull ? 'bg-red-500' : 'bg-green-500'
-                                            }`}
-                                            style={{ width: `${Math.min(capacityPercent, 100)}%` }}
-                                        ></div>
+                                            className="h-2 rounded-full transition-all"
+                                            style={{
+                                                width: `${Math.min(capacityPercent, 100)}%`,
+                                                backgroundColor: isFull ? 'var(--accent)' : 'var(--ready)'
+                                            }}
+                                        />
                                     </div>
+                                    {isFull && session.is_active && (
+                                        <p className="text-[11px] text-[var(--accent)] font-medium mt-1">
+                                            ⚠️ Session is at full capacity
+                                        </p>
+                                    )}
                                 </div>
 
-                                {/* Status Note */}
-                                {isFull && session.is_active && (
-                                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 mb-4 text-sm text-amber-800">
-                                        ⚠️ Session is at full capacity
-                                    </div>
-                                )}
-
                                 {/* Actions */}
-                                <div className="space-y-2 mt-auto pt-2">
+                                <div className="flex items-center gap-2 pt-2 border-t border-[var(--rule)]">
                                     <button
+                                        type="button"
                                         onClick={() => handleToggleStatus(session.id, session.is_active)}
-                                        className={`btn-base w-full justify-center text-white ${
-                                            session.is_active
-                                                ? 'bg-red-500 hover:bg-red-600 border border-transparent'
-                                                : 'bg-green-600 hover:bg-green-700 border border-transparent'
-                                        }`}
+                                        className={`btn ${session.is_active ? 'outline' : 'accent'} flex-1 text-xs`}
+                                        style={{ height: '34px' }}
                                     >
-                                        {session.is_active ? '🔒 Close Session' : '🔓 Open Session'}
+                                        {session.is_active ? 'Close' : 'Open'}
                                     </button>
 
                                     <button
+                                        type="button"
                                         onClick={() => handleResetCapacity(session.id)}
-                                        className="btn-base w-full justify-center border border-slate-200 bg-white text-slate-700 hover:border-amber-500 hover:text-amber-700"
+                                        className="btn outline text-xs"
+                                        style={{ height: '34px' }}
+                                        title="Reset order count to 0"
                                     >
-                                        🔄 Reset Orders
+                                        Reset
                                     </button>
 
                                     <button
+                                        type="button"
                                         onClick={() => handleEdit(session)}
-                                        className="btn-base w-full justify-center bg-slate-900 text-white hover:bg-amber-700"
+                                        className="btn outline text-xs"
+                                        style={{ height: '34px' }}
                                     >
-                                        ✎ Edit Session
+                                        Edit
                                     </button>
                                 </div>
                             </div>

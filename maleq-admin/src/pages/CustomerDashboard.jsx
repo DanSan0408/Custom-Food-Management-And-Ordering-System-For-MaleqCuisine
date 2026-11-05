@@ -3,11 +3,11 @@ import Header from '../components/Header';
 
 export default function CustomerDashboard() {
   return (
-    <div className="min-h-screen bg-[var(--color-bg-page)] text-slate-900">
+    <div className="min-h-screen bg-[var(--ground)] text-[var(--text)]">
       <div className="flex min-h-screen w-full flex-col">
         <Header pageTitle="Customer Home" />
         <main className="w-full flex-1">
-          <div className="animate-fade-in-up stagger-1">
+          <div>
             <DashboardSections />
           </div>
         </main>

@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
 import axios from 'axios';
+import Header from '../components/Header';
+import OrderLine from '../components/OrderLine';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
-const STATUS_BADGES = {
-    pending: 'bg-amber-50 text-amber-800 border-amber-200',
-    preparing: 'bg-orange-50 text-[#de4f02] border-orange-200',
-    ready: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    completed: 'bg-slate-100 text-slate-800 border-slate-200',
-    cancelled: 'bg-red-50 text-red-800 border-red-200'
+const STATUS_TAG_CLASS = {
+    pending: 'tag t0',
+    preparing: 'tag t1',
+    ready: 'tag t2',
+    completed: 'tag t3',
+    cancelled: 'tag tl'
 };
 
 export default function OrderTracking() {
@@ -78,11 +80,14 @@ export default function OrderTracking() {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-[#faf8f5] flex items-center justify-center p-4">
-                <div className="text-center space-y-4">
-                    <div className="w-12 h-12 border-4 border-[#de4f02] border-t-transparent rounded-full animate-spin mx-auto" />
-                    <p className="font-display text-xl font-bold text-slate-800">Connecting to Maleq Live Kitchen...</p>
-                    <p className="text-xs text-slate-500">Retrieving real-time order status</p>
+            <div className="min-h-screen bg-[var(--ground)] text-[var(--text)] flex flex-col">
+                <Header />
+                <div className="flex-1 flex items-center justify-center p-8">
+                    <div className="text-center space-y-3">
+                        <div className="h-8 w-8 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin mx-auto" />
+                        <h2 style={{ fontSize: '20px' }}>Loading live order status...</h2>
+                        <p className="muted text-xs">Connecting to kitchen dispatch</p>
+                    </div>
                 </div>
             </div>
         );
@@ -90,76 +95,76 @@ export default function OrderTracking() {
 
     if (!hasOrderToken) {
         return (
-            <div className="min-h-screen bg-[#faf8f5] px-4 py-12 flex items-center justify-center">
-                <div className="w-full max-w-xl card p-8 sm:p-10 rounded-3xl bg-white border border-slate-200 shadow-xl space-y-6">
-                    <div className="space-y-2">
-                        <span className="text-[11px] font-bold uppercase tracking-widest text-[#de4f02]">
-                            Order Recovery
-                        </span>
-                        <h1 className="font-display text-3xl font-black text-slate-900">
-                            Find Your Active Order
-                        </h1>
-                        <p className="text-sm text-slate-500 font-medium">
-                            Enter the 32-character tracking code provided upon checkout or paste the link from your receipt.
-                        </p>
-                    </div>
-
-                    {error && (
-                        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
-                            {error}
-                        </div>
-                    )}
-
-                    <form onSubmit={handleLookupSubmit} className="space-y-4">
+            <div className="min-h-screen bg-[var(--ground)] text-[var(--text)] flex flex-col">
+                <Header />
+                <main className="flex-1 max-w-lg mx-auto px-4 py-12 w-full flex items-center">
+                    <div className="card p-8 w-full space-y-6">
                         <div>
-                            <label className="label" htmlFor="lookup-token">Tracking Code or Order Link</label>
-                            <input
-                                id="lookup-token"
-                                type="text"
-                                value={trackingLink}
-                                onChange={(e) => setTrackingLink(e.target.value)}
-                                className="input font-mono text-sm"
-                                placeholder="Paste tracking link or token here"
-                                required
-                            />
+                            <span className="tag tm mb-2">Order tracking</span>
+                            <h1 style={{ fontSize: '24px' }}>Find your order</h1>
+                            <p className="muted text-sm mt-1">
+                                Enter your 32-character tracking token or paste your receipt link.
+                            </p>
                         </div>
 
-                        <button
-                            type="submit"
-                            className="btn-base btn-primary w-full py-3.5 text-sm font-bold rounded-2xl shadow-md"
-                        >
-                            Lookup Live Status →
-                        </button>
+                        {error && (
+                            <div className="card p-3 border border-[var(--late)] bg-[#FCE4E1] text-[var(--late)] text-xs">
+                                {error}
+                            </div>
+                        )}
 
-                        <button
-                            type="button"
-                            onClick={() => navigate('/customer/dashboard')}
-                            className="btn-base btn-secondary w-full py-3 text-xs rounded-2xl font-bold"
-                        >
-                            Return to Home
-                        </button>
-                    </form>
-                </div>
+                        <form onSubmit={handleLookupSubmit} className="space-y-4">
+                            <div className="fld">
+                                <label className="label" htmlFor="lookup-token">Tracking code or order link</label>
+                                <input
+                                    id="lookup-token"
+                                    type="text"
+                                    value={trackingLink}
+                                    onChange={(e) => setTrackingLink(e.target.value)}
+                                    placeholder="Paste tracking token here"
+                                    required
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="btn accent lg w-full"
+                            >
+                                Look up order status →
+                            </button>
+
+                            <Link
+                                to="/customer/dashboard"
+                                className="btn outline w-full"
+                            >
+                                Return to home
+                            </Link>
+                        </form>
+                    </div>
+                </main>
             </div>
         );
     }
 
     if (error && !order) {
         return (
-            <div className="min-h-screen bg-[#faf8f5] px-4 py-12 flex items-center justify-center">
-                <div className="w-full max-w-md card p-8 rounded-3xl bg-white border border-slate-200 shadow-xl text-center space-y-4">
-                    <span className="text-4xl block">🔍</span>
-                    <h2 className="font-display text-2xl font-black text-slate-900">Order Not Found</h2>
-                    <p className="text-sm text-slate-500 font-medium leading-relaxed">{error}</p>
-                    <div className="pt-2 flex flex-col gap-2">
-                        <Link to="/track-order" className="btn-base btn-secondary text-xs py-2.5 rounded-xl">
-                            Try Another Code
-                        </Link>
-                        <Link to="/customer/dashboard" className="btn-base btn-primary text-xs py-2.5 rounded-xl font-bold">
-                            Return to Kitchen Menu
-                        </Link>
+            <div className="min-h-screen bg-[var(--ground)] text-[var(--text)] flex flex-col">
+                <Header />
+                <main className="flex-1 max-w-md mx-auto px-4 py-12 w-full flex items-center">
+                    <div className="card p-8 w-full text-center space-y-4">
+                        <div className="text-4xl">🔍</div>
+                        <h2 style={{ fontSize: '22px' }}>Order not found</h2>
+                        <p className="muted text-sm">{error}</p>
+                        <div className="pt-2 flex flex-col gap-2">
+                            <Link to="/track-order" className="btn outline">
+                                Try another code
+                            </Link>
+                            <Link to="/customer/dashboard" className="btn primary">
+                                Return to menu
+                            </Link>
+                        </div>
                     </div>
-                </div>
+                </main>
             </div>
         );
     }
@@ -167,205 +172,172 @@ export default function OrderTracking() {
     const orderTotal = order.items.reduce((sum, item) => sum + (Number(item.price) * item.quantity), 0).toFixed(2);
 
     return (
-        <div className="min-h-screen bg-[#faf8f5] px-4 py-8 sm:py-12 text-slate-900">
-            <div className="max-w-4xl mx-auto space-y-6">
+        <div className="min-h-screen bg-[var(--ground)] text-[var(--text)] flex flex-col">
+            <Header />
+
+            <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full space-y-6">
                 
-                {/* Top Navigation */}
+                {/* Top Bar with Back and Copy actions */}
                 <div className="flex items-center justify-between">
                     <Link
                         to="/customer/dashboard"
-                        className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#de4f02] transition-colors"
+                        className="btn outline sm"
                     >
-                        ← Back to Home
+                        ← Back to home
                     </Link>
 
                     <div className="flex items-center gap-2">
                         <button
                             onClick={copyTrackingUrl}
-                            className="btn-base btn-secondary text-xs py-1.5 px-3 rounded-xl flex items-center gap-1.5"
+                            className="btn outline sm"
                         >
-                            <span>{copied ? '✓ Link Copied' : '📋 Copy Link'}</span>
+                            {copied ? '✓ Link copied' : 'Copy link'}
                         </button>
-                        <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            Live Updates
-                        </span>
+                        <span className="tag t2">● Live tracking</span>
                     </div>
                 </div>
 
                 {notice && (
-                    <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-3 animate-fade-in-up">
-                        <span>✓</span>
-                        <span>{notice}</span>
+                    <div className="card p-4 border border-[var(--ready)] bg-[#DDF1E5] text-[var(--ready)] text-sm font-medium">
+                        {notice}
                     </div>
                 )}
 
-                {/* Main Order Header Card */}
-                <div className="card p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                {/* Main Order Card with 4-stop order progress line */}
+                <div className="card p-6 sm:p-8 space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--rule)]">
                         <div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#de4f02]">
-                                Active Ticket
-                            </span>
-                            <h1 className="font-display text-3xl sm:text-4xl font-black text-slate-900 mt-0.5">
+                            <span className="tag tm mb-1">Active ticket</span>
+                            <h1 style={{ fontSize: '28px' }}>
                                 Order #{order.order_number}
                             </h1>
-                            <p className="text-xs text-slate-500 font-medium mt-1">
-                                Placed for <span className="font-bold text-slate-800">{order.customer_name}</span> ·{' '}
-                                <span className="capitalize font-bold text-slate-800">{order.order_type.replace('_', ' ')}</span>
+                            <p className="muted text-sm mt-0.5">
+                                Placed for <b className="text-[var(--ink)]">{order.customer_name}</b> ·{' '}
+                                <span className="capitalize">{order.order_type.replace('_', ' ')}</span>
                             </p>
                         </div>
 
-                        <div className={`px-4 py-2 rounded-2xl border text-xs font-black uppercase tracking-wider w-fit self-start sm:self-auto ${STATUS_BADGES[order.status] || 'bg-slate-100 text-slate-800'}`}>
-                            {order.statusLabel || order.status}
+                        <div>
+                            <span className={STATUS_TAG_CLASS[order.status] || 'tag t3'}>
+                                {order.statusLabel || order.status}
+                            </span>
                         </div>
                     </div>
 
-                    {/* Animated Step Stepper Timeline */}
-                    <div className="pt-2">
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            {order.statusTimeline?.map((step, idx) => {
-                                const isCurrent = step.current;
-                                const isCompleted = step.completed;
-                                return (
-                                    <div
-                                        key={step.key || idx}
-                                        className={`p-4 rounded-2xl border transition-all ${
-                                            isCurrent
-                                                ? 'bg-orange-50/70 border-[#de4f02] shadow-sm animate-pulse-glow'
-                                                : isCompleted
-                                                ? 'bg-emerald-50/50 border-emerald-200'
-                                                : 'bg-slate-50 border-slate-200/60 opacity-60'
-                                        }`}
-                                    >
-                                        <div className="flex items-center justify-between mb-2">
-                                            <span className="text-xs font-black">
-                                                {isCompleted ? '✓' : idx + 1}
-                                            </span>
-                                            <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                                                isCurrent ? 'bg-[#de4f02] text-white' : isCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
-                                            }`}>
-                                                {isCurrent ? 'In Progress' : isCompleted ? 'Done' : 'Queue'}
-                                            </span>
-                                        </div>
-                                        <p className="text-xs font-bold text-slate-900 leading-snug">
-                                            {step.label}
-                                        </p>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                    {/* 4-Stop Progress Line from reference.html */}
+                    <div className="py-2">
+                        <OrderLine status={order.status} />
                     </div>
                 </div>
 
                 {/* Two-Column Details Breakdown */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
                     
                     {/* Items Breakdown (7 cols) */}
-                    <div className="md:col-span-7 card p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <h3 className="font-display text-lg font-bold text-slate-900">Ordered Dishes</h3>
-                            <span className="text-xs font-bold text-slate-500 tabular-num">
+                    <div className="md:col-span-7 card p-6 space-y-4">
+                        <div className="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                            <h3 style={{ fontSize: '18px' }}>Ordered dishes</h3>
+                            <span className="text-xs muted">
                                 {order.items.length} item{order.items.length === 1 ? '' : 's'}
                             </span>
                         </div>
 
-                        <div className="space-y-3 divide-y divide-slate-100">
+                        <div className="space-y-3">
                             {order.items.map((item) => (
-                                <div key={item.id} className="pt-3 first:pt-0 flex items-start justify-between gap-3">
+                                <div key={item.id} className="flex items-start justify-between gap-3 pb-3 border-b border-[#F0EDE8] last:border-b-0">
                                     <div>
-                                        <h4 className="font-bold text-sm text-slate-900">
+                                        <div className="font-semibold text-sm text-[var(--ink)]">
                                             {item.quantity} × {item.name}
-                                        </h4>
+                                        </div>
                                         {item.remarks && (
-                                            <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded-lg w-fit mt-1">
-                                                Notes: {item.remarks}
-                                            </p>
+                                            <div className="text-xs text-[var(--cook)] mt-0.5">
+                                                Note: {item.remarks}
+                                            </div>
                                         )}
                                     </div>
-                                    <span className="text-xs font-black text-slate-900 tabular-num whitespace-nowrap">
+                                    <span className="font-medium text-sm text-[var(--ink)]">
                                         RM {(Number(item.price) * item.quantity).toFixed(2)}
                                     </span>
                                 </div>
                             ))}
                         </div>
 
-                        <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                            <span className="font-bold text-sm text-slate-700">Total Paid</span>
-                            <span className="font-black text-lg text-[#de4f02] tabular-num">
+                        <div className="pt-4 border-t border-[var(--rule)] flex items-center justify-between font-semibold">
+                            <span>Total</span>
+                            <span className="text-lg text-[var(--accent)]">
                                 RM {orderTotal}
                             </span>
                         </div>
                     </div>
 
-                    {/* Delivery & Customer Actions (5 cols) */}
+                    {/* Fulfillment Info & Confirmation (5 cols) */}
                     <div className="md:col-span-5 space-y-6">
                         
                         {/* Fulfillment Info Card */}
-                        <div className="card p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-3">
-                            <h3 className="font-display text-base font-bold text-slate-900">Fulfillment Info</h3>
+                        <div className="card p-6 space-y-3">
+                            <h3 style={{ fontSize: '16px' }}>Fulfillment info</h3>
                             
                             {order.order_type === 'delivery' && (
-                                <div className="space-y-1.5 text-xs text-slate-600">
-                                    <span className="font-bold text-slate-900 block">Hostel / Delivery Location:</span>
-                                    <p className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 font-medium leading-relaxed">
+                                <div className="text-xs space-y-1">
+                                    <span className="muted block">Hostel / Delivery location:</span>
+                                    <p className="card p-3 bg-[var(--ground)] font-medium leading-relaxed">
                                         {order.delivery_address || 'Address provided at checkout'}
                                     </p>
                                 </div>
                             )}
 
                             {order.order_type === 'dine_in' && (
-                                <div className="space-y-2 text-xs text-slate-600">
+                                <div className="text-xs space-y-2">
                                     <div className="flex justify-between">
-                                        <span>Booking Time:</span>
-                                        <span className="font-bold text-slate-900">{order.dine_in_time || 'Immediate'}</span>
+                                        <span className="muted">Booking time:</span>
+                                        <span className="font-medium text-[var(--ink)]">{order.dine_in_time || 'Immediate'}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span>Table Reserved:</span>
-                                        <span className="font-bold text-slate-900">{order.table_number || 'Standard Table'}</span>
+                                        <span className="muted">Table reserved:</span>
+                                        <span className="font-medium text-[var(--ink)]">{order.table_number || 'Standard table'}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span>Party Size:</span>
-                                        <span className="font-bold text-slate-900">{order.dine_in_pax} Pax</span>
+                                        <span className="muted">Party size:</span>
+                                        <span className="font-medium text-[var(--ink)]">{order.dine_in_pax} Guests</span>
                                     </div>
                                 </div>
                             )}
 
                             {order.order_type === 'pickup' && (
-                                <div className="text-xs text-slate-600 space-y-1">
-                                    <span className="font-bold text-slate-900 block">Pickup Counter:</span>
-                                    <p className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 font-medium">
-                                        Maleq Main Kitchen Counter. Please show your order #{order.order_number} to staff.
+                                <div className="text-xs space-y-1">
+                                    <span className="muted block">Pickup counter:</span>
+                                    <p className="card p-3 bg-[var(--ground)] font-medium leading-relaxed">
+                                        Maleq Main Kitchen Counter. Please present your order #{order.order_number} to staff.
                                     </p>
                                 </div>
                             )}
                         </div>
 
                         {/* Customer Confirmation Action Card */}
-                        <div className="card p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-3">
-                            <h3 className="font-display text-base font-bold text-slate-900">Order Receipt</h3>
+                        <div className="card p-6 space-y-3">
+                            <h3 style={{ fontSize: '16px' }}>Order receipt</h3>
                             
                             {order.canCustomerConfirm ? (
                                 <button
                                     onClick={handleConfirm}
                                     disabled={confirming}
-                                    className="btn-base btn-primary w-full py-3.5 text-xs font-bold rounded-2xl shadow-md"
+                                    className="btn accent w-full"
                                 >
-                                    {confirming ? 'Saving confirmation...' : (order.customerActionLabel || 'Confirm Food Received')}
+                                    {confirming ? 'Saving confirmation...' : (order.customerActionLabel || 'Confirm food received')}
                                 </button>
                             ) : (
-                                <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                                <p className="text-xs muted leading-relaxed">
                                     {order.status === 'completed' 
-                                        ? 'This order has been completed and marked as delivered. Enjoy your meal!' 
-                                        : 'Our kitchen team will notify you automatically as the status changes.'}
+                                        ? 'This order has been completed and marked as served. Enjoy your meal!' 
+                                        : 'Kitchen will update the status in real time as your meal prepares.'}
                                 </p>
                             )}
 
                             <Link
                                 to="/customer/order"
-                                className="btn-base btn-secondary w-full py-2.5 text-xs font-bold rounded-2xl block text-center"
+                                className="btn outline w-full"
                             >
-                                Place Another Order
+                                Place another order
                             </Link>
                         </div>
 
@@ -373,7 +345,7 @@ export default function OrderTracking() {
 
                 </div>
 
-            </div>
+            </main>
         </div>
     );
 }

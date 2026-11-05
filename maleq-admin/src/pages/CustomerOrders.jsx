@@ -6,12 +6,12 @@ import { OrderContext } from '../context/orderContextValue';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
-const ORDER_STATUS_STYLES = {
-    pending: 'bg-amber-50 text-amber-800 border-amber-200',
-    preparing: 'bg-orange-50 text-[#de4f02] border-orange-200',
-    ready: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    completed: 'bg-slate-100 text-slate-800 border-slate-200',
-    cancelled: 'bg-red-50 text-red-800 border-red-200'
+const STATUS_TAG_CLASS = {
+    pending: 'tag t0',
+    preparing: 'tag t1',
+    ready: 'tag t2',
+    completed: 'tag t3',
+    cancelled: 'tag tl'
 };
 
 function formatDate(value) {
@@ -61,15 +61,15 @@ export default function CustomerOrders() {
         return (
             <Layout pageTitle="My Orders">
                 <div className="space-y-4">
-                    <div className="h-8 w-48 rounded-xl skeleton-shimmer" />
-                    <div className="card p-6 rounded-3xl border border-slate-200 space-y-4">
+                    <div className="h-8 w-48 skeleton-shimmer rounded" />
+                    <div className="card p-6 space-y-4">
                         {[1, 2, 3].map(n => (
-                            <div key={n} className="flex justify-between items-center py-3 border-b border-slate-100 last:border-0">
+                            <div key={n} className="flex justify-between items-center py-3 border-b border-[var(--rule)] last:border-0">
                                 <div className="space-y-2">
-                                    <div className="h-4 w-32 rounded skeleton-shimmer" />
-                                    <div className="h-3 w-48 rounded skeleton-shimmer" />
+                                    <div className="h-4 w-32 skeleton-shimmer rounded" />
+                                    <div className="h-3 w-48 skeleton-shimmer rounded" />
                                 </div>
-                                <div className="h-8 w-24 rounded-xl skeleton-shimmer" />
+                                <div className="h-8 w-24 skeleton-shimmer rounded" />
                             </div>
                         ))}
                     </div>
@@ -83,103 +83,101 @@ export default function CustomerOrders() {
             <div className="space-y-6">
                 
                 {/* Header intro */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--rule)] pb-4">
                     <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#de4f02]">Account Archive</span>
-                        <h1 className="font-display text-3xl font-black text-slate-900 mt-0.5">Your Meal History</h1>
-                        <p className="text-xs text-slate-500 font-medium mt-1">
-                            Review your recent orders, payment receipts, and live delivery status.
+                        <span className="tag tm mb-1">Account order history</span>
+                        <h1 style={{ fontSize: '28px' }}>Your meal history</h1>
+                        <p className="muted text-sm mt-0.5">
+                            Review your recent tickets, payment status, and live kitchen tracking.
                         </p>
                     </div>
 
                     <Link
                         to="/customer/order"
                         onClick={() => setCurrentStep('type')}
-                        className="btn-base btn-primary text-xs py-2.5 px-4 rounded-xl self-start sm:self-auto font-bold"
+                        className="btn accent"
                     >
-                        + New Order
+                        + New order
                     </Link>
                 </div>
 
                 {error && (
-                    <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                    <div className="card p-4 border border-[var(--late)] bg-[#FCE4E1] text-[var(--late)] text-sm">
                         {error}
                     </div>
                 )}
 
                 {orders.length === 0 && !error ? (
-                    <div className="card p-12 sm:p-16 rounded-3xl border border-dashed border-slate-200 bg-white text-center space-y-4 max-w-xl mx-auto shadow-sm">
-                        <div className="w-16 h-16 rounded-3xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#de4f02] text-2xl mx-auto shadow-xs">
-                            🧾
-                        </div>
-                        <h3 className="font-display text-2xl font-black text-slate-900">No previous orders found</h3>
-                        <p className="text-xs text-slate-500 font-medium max-w-sm mx-auto leading-relaxed">
-                            Looks like you haven't placed an order with this account yet. Check out today's fresh specials and slow-simmered dishes!
+                    <div className="card p-12 text-center space-y-3">
+                        <div className="text-4xl">🧾</div>
+                        <h3 style={{ fontSize: '20px' }}>No previous orders found</h3>
+                        <p className="muted text-sm max-w-sm mx-auto">
+                            You have not placed an order yet. Browse today's fresh menu to start your first order.
                         </p>
                         <div className="pt-2">
                             <Link
                                 to="/customer/order"
                                 onClick={() => setCurrentStep('type')}
-                                className="btn-base btn-primary text-xs py-3 px-6 rounded-2xl font-bold shadow-md"
+                                className="btn accent lg"
                             >
-                                Start First Order →
+                                Start first order
                             </Link>
                         </div>
                     </div>
                 ) : (
-                    <div className="card p-0 rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div className="card overflow-hidden">
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
+                            <table>
                                 <thead>
-                                    <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-                                        <th className="py-4 px-6">Ticket</th>
-                                        <th className="py-4 px-6">Fulfillment</th>
-                                        <th className="py-4 px-6">Status</th>
-                                        <th className="py-4 px-6">Date & Time</th>
-                                        <th className="py-4 px-6">Total</th>
-                                        <th className="py-4 px-6">Payment</th>
-                                        <th className="py-4 px-6 text-right">Action</th>
+                                    <tr>
+                                        <th>Ticket</th>
+                                        <th>Type</th>
+                                        <th>Stage</th>
+                                        <th>Date & time</th>
+                                        <th>Total</th>
+                                        <th>Payment</th>
+                                        <th style={{ textAlign: 'right' }}>Action</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100 font-medium">
+                                <tbody>
                                     {orders.map((order) => (
-                                        <tr key={order.id} className="hover:bg-slate-50/50 transition-colors">
-                                            <td className="py-4 px-6 font-bold text-slate-900">
+                                        <tr key={order.id}>
+                                            <td className="font-semibold text-[var(--ink)]">
                                                 #{order.order_number}
                                             </td>
-                                            <td className="py-4 px-6 capitalize text-slate-700">
+                                            <td className="capitalize muted">
                                                 {order.order_type.replace('_', ' ')}
                                             </td>
-                                            <td className="py-4 px-6">
-                                                <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${ORDER_STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-800'}`}>
+                                            <td>
+                                                <span className={STATUS_TAG_CLASS[order.status] || 'tag t3'}>
                                                     {order.statusLabel || order.status}
                                                 </span>
                                             </td>
-                                            <td className="py-4 px-6 text-slate-500">
+                                            <td className="muted text-xs">
                                                 {formatDate(order.created_at)}
                                             </td>
-                                            <td className="py-4 px-6 font-black text-slate-900 tabular-num">
+                                            <td className="font-semibold text-[var(--ink)]">
                                                 RM {Number(order.total).toFixed(2)}
                                             </td>
-                                            <td className="py-4 px-6">
-                                                <div className="flex flex-col gap-0.5">
-                                                    <span className="font-bold text-slate-800 capitalize">
+                                            <td>
+                                                <div className="text-xs">
+                                                    <span className="font-medium text-[var(--ink)] capitalize">
                                                         {order.payment_method ? order.payment_method.replace('_', ' ') : 'Cash'}
                                                     </span>
-                                                    <span className={`text-[10px] font-bold uppercase tracking-wider ${
-                                                        order.payment_status === 'paid' ? 'text-emerald-700' :
-                                                        order.payment_status === 'failed' ? 'text-red-700' : 'text-amber-700'
+                                                    <span className={`block text-[11px] ${
+                                                        order.payment_status === 'paid' ? 'text-[var(--ready)]' :
+                                                        order.payment_status === 'failed' ? 'text-[var(--late)]' : 'text-[var(--cook)]'
                                                     }`}>
                                                         {(order.payment_status || 'Pending').replace('_', ' ')}
                                                     </span>
                                                 </div>
                                             </td>
-                                            <td className="py-4 px-6 text-right">
+                                            <td style={{ textAlign: 'right' }}>
                                                 <Link
                                                     to={order.tracking_token ? `/track-order/${order.tracking_token}` : '/track-order'}
-                                                    className="btn-base text-xs py-1.5 px-3 bg-orange-50 text-[#de4f02] hover:bg-[#de4f02] hover:text-white rounded-xl transition-colors font-bold inline-flex"
+                                                    className="btn outline sm"
                                                 >
-                                                    Track Live →
+                                                    Track live →
                                                 </Link>
                                             </td>
                                         </tr>

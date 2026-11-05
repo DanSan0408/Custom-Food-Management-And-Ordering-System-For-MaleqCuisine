@@ -42,41 +42,41 @@ export default function Login() {
     };
 
     return (
-        <main className="flex min-h-screen items-center justify-center overflow-x-clip [background:var(--color-bg-page)] px-4 py-8 text-[var(--color-text-primary)] sm:px-6">
+        <main className="min-h-screen bg-[var(--ground)] text-[var(--text)] flex items-center justify-center p-4">
             <div className="w-full max-w-md">
-                <div className="mb-5 flex items-center justify-between">
-                    <Link to="/customer/dashboard" className="flex items-center gap-2.5 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-700">
-                        <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--color-brand-primary-hover)] font-display text-xl font-bold text-white">M</span>
-                        <span className="font-display text-xl font-bold tracking-tight">Maleq<span className="text-[var(--color-brand-primary-hover)]">.</span><span className="ml-1 text-sm font-semibold text-[var(--color-text-secondary)]">Cuisine</span></span>
+                {/* Brand Header */}
+                <div className="mb-6 flex items-center justify-between">
+                    <Link to="/customer/dashboard" className="logo" style={{ textDecoration: 'none' }}>
+                        <i>
+                            <svg className="ic" style={{ fill: 'currentColor', stroke: 'none' }} viewBox="0 0 24 24">
+                                <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" />
+                            </svg>
+                        </i>
+                        <span>Maleq Cuisine</span>
                     </Link>
-                    <Link to="/customer/dashboard" className="rounded-lg px-2 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-brand-primary-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700">
-                        Back to menu
+                    <Link to="/customer/dashboard" className="btn outline sm">
+                        ← Menu
                     </Link>
                 </div>
 
-                <section className="rounded-3xl border border-[var(--color-border-default)] bg-[var(--color-surface-card)] p-6 shadow-xl shadow-slate-900/[0.06] sm:p-9">
-                    <div className="mb-7">
-                        <p className="mb-2 text-xs font-bold text-[var(--color-text-brand)]">Customer and staff portal</p>
-                        <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--color-text-primary)]">Sign in</h1>
-                        <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
-                            Access your orders or restaurant tools.
+                {/* Login Card */}
+                <section className="card p-8 bg-white shadow-sm space-y-6">
+                    <div>
+                        <span className="tag tm mb-2">Account access</span>
+                        <h1 style={{ fontSize: '26px' }}>Sign in</h1>
+                        <p className="muted text-sm mt-1">
+                            Access your meal history or staff management tools.
                         </p>
                     </div>
 
                     {errorMessage && (
-                        <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800" role="alert" aria-live="polite">
-                            <svg className="mt-0.5 h-5 w-5 shrink-0 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                            </svg>
-                            <div>
-                                <p className="font-semibold">Sign in failed</p>
-                                <p className="mt-0.5 text-xs leading-5">{errorMessage}</p>
-                            </div>
+                        <div className="card p-3.5 border border-[var(--late)] bg-[#FCE4E1] text-[var(--late)] text-xs font-medium">
+                            {errorMessage}
                         </div>
                     )}
 
-                    <form onSubmit={handleLogin} className="space-y-5" aria-busy={loading}>
-                        <div>
+                    <form onSubmit={handleLogin} className="space-y-4">
+                        <div className="fld mb-0">
                             <label className="label" htmlFor="login-email">Email address</label>
                             <input
                                 id="login-email"
@@ -86,11 +86,10 @@ export default function Login() {
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
                                 autoComplete="email"
-                                className="input"
                             />
                         </div>
 
-                        <div>
+                        <div className="fld mb-0">
                             <label className="label" htmlFor="login-password">Password</label>
                             <div className="relative">
                                 <input
@@ -101,25 +100,13 @@ export default function Login() {
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
                                     autoComplete="current-password"
-                                    className="input pr-12"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute inset-y-0 right-0 flex items-center rounded-r-[0.875rem] px-3.5 text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
-                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                    aria-pressed={showPassword}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs muted hover:text-[var(--ink)]"
                                 >
-                                    {showPassword ? (
-                                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                                        </svg>
-                                    ) : (
-                                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                        </svg>
-                                    )}
+                                    {showPassword ? 'Hide' : 'Show'}
                                 </button>
                             </div>
                         </div>
@@ -127,25 +114,19 @@ export default function Login() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="btn-base btn-primary min-h-12 w-full rounded-xl py-3 text-sm font-bold shadow-md disabled:cursor-not-allowed disabled:opacity-70"
+                            className="btn accent lg w-full mt-2"
                         >
-                            {loading ? (
-                                <>
-                                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-                                    <span>Signing in…</span>
-                                </>
-                            ) : 'Sign in'}
+                            {loading ? 'Signing in...' : 'Sign in'}
                         </button>
                     </form>
 
-                    <div className="mt-7 border-t border-[var(--color-border-default)] pt-5 text-center text-sm text-[var(--color-text-secondary)]">
-                        <p>New to Maleq Cuisine? <Link to="/register" className="font-semibold text-[var(--color-text-brand)] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700">Create an account</Link></p>
+                    <div className="pt-4 border-t border-[var(--rule)] flex items-center justify-between text-xs">
+                        <span className="muted">Don't have an account?</span>
+                        <Link to="/register" className="font-semibold text-[var(--accent)] hover:underline">
+                            Register now →
+                        </Link>
                     </div>
                 </section>
-
-                <p className="mt-5 text-center text-xs text-[var(--color-text-muted)]">
-                    Just browsing? <Link to="/customer/dashboard" className="font-semibold text-[var(--color-text-secondary)] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700">Continue as guest</Link>
-                </p>
             </div>
         </main>
     );

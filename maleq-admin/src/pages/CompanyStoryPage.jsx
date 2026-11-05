@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import Header from '../components/Header';
-import MalaysianCoastArt from '../components/MalaysianCoastArt';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
@@ -23,7 +22,6 @@ export default function CompanyStoryPage() {
     setLoadError(false);
     try {
       const res = await axios.get(`${API_BASE}/api/dashboard/config`);
-      // Ensure it's an array for safe iteration
       setStory(Array.isArray(res.data.fullStory) ? res.data.fullStory : [res.data.fullStory].filter(Boolean));
     } catch (err) {
       setLoadError(true);
@@ -37,123 +35,124 @@ export default function CompanyStoryPage() {
     loadStory();
   }, [loadStory]);
 
-  useEffect(() => {
-    if (loading || loadError || !story?.length || typeof window === 'undefined') return undefined;
-
-    const chapterRoot = document.getElementById('story-chapters');
-    const chapters = chapterRoot?.querySelectorAll('.story-chapter');
-    if (!chapters?.length) return undefined;
-
-    const revealAll = () => chapters.forEach((chapter) => chapter.classList.add('is-visible'));
-    const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const Observer = window.IntersectionObserver;
-    if (typeof Observer !== 'function' || motionPreference?.matches) {
-      revealAll();
-      return undefined;
-    }
-
-    const observer = new Observer((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-
-    chapters.forEach((chapter) => observer.observe(chapter));
-
-    const handleMotionPreferenceChange = (event) => {
-      if (event.matches) {
-        revealAll();
-        observer.disconnect();
-      }
-    };
-    if (motionPreference?.addEventListener) {
-      motionPreference.addEventListener('change', handleMotionPreferenceChange);
-    } else {
-      motionPreference?.addListener?.(handleMotionPreferenceChange);
-    }
-
-    return () => {
-      observer.disconnect();
-      if (motionPreference?.removeEventListener) {
-        motionPreference.removeEventListener('change', handleMotionPreferenceChange);
-      } else {
-        motionPreference?.removeListener?.(handleMotionPreferenceChange);
-      }
-    };
-  }, [loading, loadError, story]);
-
   return (
-    <div className="story-page min-h-screen text-slate-900">
-      <div className="flex min-h-screen w-full flex-col">
-        <Header pageTitle="Our story" />
-        <main className="w-full flex-1">
-          <section className="story-page-hero" aria-labelledby="story-page-title">
-            <MalaysianCoastArt className="story-page-coast-art" />
-            <div className="story-page-hero-shade" aria-hidden="true" />
-            <div className="story-page-hero-copy">
-              <p className="story-page-kicker">Cerita dapur Maleq · Our story</p>
-              <h1 id="story-page-title">Kampung roots.<br /><em>Coastal stories.</em></h1>
-              <p>A look at the places, people, and dishes behind Maleq Cuisine.</p>
-              {!loading && !loadError && story?.length > 0 && <a href="#story-chapters" className="story-page-jump">Read the story <span aria-hidden="true">↓</span></a>}
-            </div>
-            <div className="story-page-batik-seal" aria-hidden="true"><span>Rasa</span><b>Malaysia</b></div>
-          </section>
+    <div className="min-h-screen bg-[var(--ground)] text-[var(--text)] flex flex-col">
+      <Header />
 
-          {loading ? (
-            <section className="story-loading" aria-label="Loading story">
-              <div className="story-loading-image skeleton-shimmer" />
-              <div className="story-loading-copy"><span /><span /><span /></div>
-            </section>
-          ) : loadError ? (
-            <div className="story-empty-wrap" role="alert">
-              <div className="story-empty-card">
-                <span className="story-empty-mark" aria-hidden="true">✳</span>
-                <p className="story-page-kicker">Cerita dapur Maleq</p>
-                <h2>Our story could not load.</h2>
-                <p>There was a problem getting the story just now. Please try again.</p>
-                <button type="button" onClick={loadStory} className="btn-base btn-primary">Try again</button>
-              </div>
+      <main className="w-full flex-1">
+        {/* Hero */}
+        <section className="hero">
+          <div>
+            <span className="tag tm mb-2" style={{ background: 'rgba(251, 235, 221, 0.2)', color: '#FF9633' }}>
+              Our story · Cerita dapur
+            </span>
+            <h1>A table for everyone.</h1>
+            <p>
+              From village kitchens to campus halls, Maleq Cuisine brings the warmth of authentic Malaysian dishes and shared meals to everyday tables.
+            </p>
+            <div className="flex gap-3">
+              <a href="#story-chapters" className="btn accent lg">
+                Read chapters ↓
+              </a>
+              <Link to="/customer/order" className="btn ghost-w lg">
+                Browse menu
+              </Link>
             </div>
-          ) : story && story.length > 0 ? (
-            <div id="story-chapters" className="story-chapters">
+          </div>
+          <div className="card p-8 bg-[var(--card)] text-[var(--text)] rounded-xl border border-[var(--rule)]">
+            <h2 className="quote mb-4">
+              "Generous portions, fair prices, and food prepared with patience and heritage recipes."
+            </h2>
+            <p className="muted text-sm">Maleq Cuisine philosophy: simple, honest, delicious.</p>
+          </div>
+        </section>
+
+        {loading ? (
+          <div className="max-w-4xl mx-auto py-16 px-4 text-center">
+            <div className="h-8 w-8 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <p className="muted text-sm">Loading story chapters...</p>
+          </div>
+        ) : loadError ? (
+          <div className="max-w-md mx-auto py-16 px-4 text-center">
+            <div className="card p-8">
+              <h2 style={{ fontSize: '20px' }}>Could not load story</h2>
+              <p className="muted text-sm my-3">There was a problem fetching the story chapters.</p>
+              <button type="button" onClick={loadStory} className="btn accent">
+                Try again
+              </button>
+            </div>
+          </div>
+        ) : story && story.length > 0 ? (
+          <div id="story-chapters" className="max-w-5xl mx-auto py-16 px-4 space-y-12">
             {story.map((s, idx) => {
-              const layout = s.layout || 'background';
-              const alignment = ['left', 'right', 'center'].includes(s.text_alignment) ? s.text_alignment : 'center';
               const image = getImageUrl(s.image_url);
               return (
-                <section key={s.id || `${s.title}-${idx}`} className={`story-chapter story-chapter-${layout}`}>
-                  {image && layout !== 'quote' && <div className="story-chapter-image" style={{ backgroundImage: `url(${image})`, backgroundPosition: s.image_position || 'center' }} role="img" aria-label={s.title || 'Our story'} />}
-                  {layout === 'background' && <div className={`story-chapter-overlay ${s.overlay === 'soft' ? 'soft' : ''}`} />}
-                  <div className="story-chapter-copy" style={{ textAlign: alignment }}>
-                    <p className="story-chapter-eyebrow">{s.eyebrow || `Chapter ${String(idx + 1).padStart(2, '0')}`}</p>
-                    <h2>{s.title || 'A story from our kitchen'}</h2><div className="story-chapter-rule" style={{ marginLeft: alignment === 'right' ? 'auto' : alignment === 'center' ? 'auto' : 0, marginRight: alignment === 'left' ? 'auto' : alignment === 'center' ? 'auto' : 0 }} />
-                    <div className="story-chapter-description">{s.description?.split('\n').filter(Boolean).map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
+                <section
+                  key={s.id || idx}
+                  className="card p-8 sm:p-12 grid grid-cols-1 md:grid-cols-2 gap-8 items-center"
+                >
+                  <div className={idx % 2 === 1 ? 'md:order-2' : ''}>
+                    <span className="tag tm mb-2">Chapter 0{idx + 1}</span>
+                    <h2 style={{ fontSize: '28px', margin: '8px 0 16px' }}>{s.title}</h2>
+                    <div className="muted text-sm leading-relaxed whitespace-pre-line space-y-3">
+                      {s.description?.split('\n').filter(Boolean).map((p, i) => (
+                        <p key={i}>{p}</p>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={idx % 2 === 1 ? 'md:order-1' : ''}>
+                    {image ? (
+                      <div className="img aspect-[4/3] rounded-lg shadow-sm overflow-hidden">
+                        <img src={image} alt={s.title} loading="lazy" />
+                      </div>
+                    ) : (
+                      <div className="img aspect-[4/3] rounded-lg bg-[var(--ground)] text-5xl">
+                        🍲
+                      </div>
+                    )}
                   </div>
                 </section>
               );
             })}
-              <div className="story-page-endcap">
-                <span aria-hidden="true">✳</span>
-                <p>Terima kasih for spending a little time with our story.</p>
-                <Link to="/customer/order">Browse Malaysian dishes <span aria-hidden="true">↗</span></Link>
+
+            <div className="card p-8 text-center bg-white space-y-3">
+              <h3 style={{ fontSize: '20px' }}>Join us at the table</h3>
+              <p className="muted text-sm max-w-md mx-auto">
+                Ready for a fresh, warm Malaysian meal? Explore our dishes cooked to order today.
+              </p>
+              <div className="pt-2">
+                <Link to="/customer/order" className="btn accent lg">
+                  Order online now →
+                </Link>
               </div>
             </div>
-          ) : (
-            <div className="story-empty-wrap">
-              <div className="story-empty-card">
-                <span className="story-empty-mark" aria-hidden="true">✳</span>
-                <p className="story-page-kicker">Cerita dapur Maleq</p>
-                <h2>Our story is taking shape.</h2>
-                <p>There are no story chapters to show yet. Come back when we have more to share.</p>
-                <Link to="/customer/order">Browse Malaysian dishes <span aria-hidden="true">↗</span></Link>
-              </div>
+          </div>
+        ) : (
+          <div className="max-w-md mx-auto py-16 px-4 text-center">
+            <div className="card p-8">
+              <h2 style={{ fontSize: '20px' }}>Our story is taking shape</h2>
+              <p className="muted text-sm my-3">New chapters will be posted here soon.</p>
+              <Link to="/customer/order" className="btn accent">
+                Browse our menu
+              </Link>
             </div>
-          )}
-        </main>
-      </div>
+          </div>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer>
+        <div className="logo" style={{ color: '#fff' }}>
+          Maleq Cuisine
+        </div>
+        <div>
+          <Link to="/customer/order">Menu</Link>
+          <Link to="/customer/story">Our story</Link>
+          <Link to="/track-order">Track order</Link>
+          <Link to="/login">Sign in</Link>
+        </div>
+      </footer>
     </div>
   );
 }

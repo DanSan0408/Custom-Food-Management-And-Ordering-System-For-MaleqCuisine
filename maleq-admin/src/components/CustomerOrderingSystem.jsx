@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { OrderContext } from '../context/orderContextValue';
+import Header from './Header';
 import DeliveryFlow from './DeliveryFlow';
 import PickupFlow from './PickupFlow';
 import DineInFlow from './DineInFlow';
@@ -11,42 +12,39 @@ const orderMethods = [
   {
     type: 'delivery',
     title: 'Campus delivery',
-    description: 'Choose a campus or hostel delivery session.',
-    detail: 'Delivery',
-    icon: <><path d="M3 6h11v11H3z" /><path d="M14 10h4l3 3v4h-7z" /><circle cx="7.5" cy="18" r="1.5" /><circle cx="17.5" cy="18" r="1.5" /></>
+    description: 'Direct delivery to your hostel, faculty, or campus spot.',
+    icon: (
+      <svg className="ic w-6 h-6" viewBox="0 0 24 24">
+        <path d="M3 6h11v11H3z" />
+        <path d="M14 10h4l3 3v4h-7z" />
+        <circle cx="7.5" cy="18" r="1.5" />
+        <circle cx="17.5" cy="18" r="1.5" />
+      </svg>
+    )
   },
   {
     type: 'pickup',
     title: 'Counter pickup',
-    description: 'Choose an outlet and collect your order there.',
-    detail: 'Pickup',
-    icon: <><path d="M4 9h16l-1 11H5L4 9Z" /><path d="M8 9V6a4 4 0 0 1 8 0v3" /></>
+    description: 'Order ahead and collect quickly from the pickup counter.',
+    icon: (
+      <svg className="ic w-6 h-6" viewBox="0 0 24 24">
+        <path d="M4 9h16l-1 11H5L4 9Z" />
+        <path d="M8 9V6a4 4 0 0 1 8 0v3" />
+      </svg>
+    )
   },
   {
     type: 'dine_in',
     title: 'Dine in',
-    description: 'Reserve a table and order from your seat.',
-    detail: 'Dine in',
-    icon: <><path d="M3 10h18M4 14h16M6 10v10M18 10v10M12 14v6" /><path d="M5 5h14v5H5z" /></>
+    description: 'Take a table and order your meal from your seat.',
+    icon: (
+      <svg className="ic w-6 h-6" viewBox="0 0 24 24">
+        <path d="M3 10h18M4 14h16M6 10v10M18 10v10M12 14v6" />
+        <path d="M5 5h14v5H5z" />
+      </svg>
+    )
   }
 ];
-
-function ServiceIcon({ children }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
-      {children}
-    </svg>
-  );
-}
-
-function BasketIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-      <path d="M4 9h16l-1 11H5L4 9Z" />
-      <path d="M8 9V6a4 4 0 0 1 8 0v3" />
-    </svg>
-  );
-}
 
 export default function CustomerOrderingSystem() {
   const {
@@ -58,212 +56,158 @@ export default function CustomerOrderingSystem() {
     calculateTotal
   } = useContext(OrderContext);
   const [cartOpen, setCartOpen] = useState(false);
-  const cartDialogRef = useRef(null);
-  const cartCloseRef = useRef(null);
 
   const itemCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
   const choosingMode = !orderType || currentStep === 'landing' || currentStep === 'type';
   const inMenuStep = Boolean(orderType) && currentStep === 'order';
   const inCheckout = currentStep === 'checkout';
-  const currentMethod = orderMethods.find((method) => method.type === orderType);
 
   const selectOrderType = (type) => {
     setOrderType(type);
     setCurrentStep('order');
   };
 
-  const openCurrentOrder = () => {
-    if (!orderType) {
-      setCurrentStep('type');
-      return;
-    }
-    setCurrentStep('order');
-    if (window.matchMedia('(max-width: 800px)').matches) {
-      setCartOpen(true);
-      return;
-    }
-    setCartOpen(false);
-    window.requestAnimationFrame(() => document.querySelector('.customer-order-summary')?.scrollIntoView({ block: 'start' }));
-  };
-
-  useEffect(() => {
-    if (!cartOpen) return undefined;
-
-    const previousFocus = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    cartCloseRef.current?.focus();
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setCartOpen(false);
-        return;
-      }
-      if (event.key !== 'Tab' || !cartDialogRef.current) return;
-
-      const focusable = cartDialogRef.current.querySelectorAll(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
-      if (!focusable.length) {
-        event.preventDefault();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !cartDialogRef.current.contains(document.activeElement))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !cartDialogRef.current.contains(document.activeElement))) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      if (previousFocus?.isConnected) previousFocus.focus();
-    };
-  }, [cartOpen]);
-
-  useEffect(() => {
-    if (currentStep === 'checkout') document.getElementById('customer-checkout-heading')?.focus();
-  }, [currentStep]);
-
   return (
-    <div className="customer-order-page min-h-screen overflow-x-clip">
-      <header className="customer-order-header">
-        <div className="customer-order-header-inner">
-          <Link to="/customer/dashboard" className="customer-order-brand" aria-label="Maleq Cuisine home">
-            <span className="customer-order-brand-mark" aria-hidden="true">M</span>
-            <span>Maleq<span className="customer-order-brand-dot">.</span><small>Cuisine</small></span>
-          </Link>
+    <div className="min-h-screen bg-[var(--ground)] text-[var(--text)] flex flex-col">
+      <Header />
 
-          <nav className="customer-order-nav" aria-label="Customer navigation">
-            <Link to="/customer/dashboard">Home</Link>
-            <Link to="/customer/story">Our story</Link>
-            <Link to="/track-order">Track an order</Link>
-          </nav>
-
-          <div className="customer-order-header-actions">
-            {itemCount > 0 && (
-              <button
-                type="button"
-                onClick={openCurrentOrder}
-                className="customer-order-cart-link"
-                aria-label={`Open order with ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
-              >
-                <BasketIcon /><span>Order</span><b>{itemCount}</b>
-              </button>
-            )}
-            <Link to="/customer/dashboard" className="customer-order-back-link">Back to home</Link>
-          </div>
-        </div>
-      </header>
-
-      <main>
+      <main className="w-full flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-8">
         {choosingMode && (
-            <section id="order-methods" className="customer-order-methods" aria-labelledby="order-methods-heading">
-              <div className="customer-order-section-intro">
-                <p className="customer-order-section-kicker">Set the table</p>
-                <h2 id="order-methods-heading">How would you like to order?</h2>
-                <p>Choose an option to see the menu and the details for your order.</p>
-              </div>
-              <div className="customer-order-method-grid">
-                {orderMethods.map((method, index) => (
-                  <button key={method.type} type="button" onClick={() => selectOrderType(method.type)} className="customer-order-method-card">
-                    <span className="customer-order-method-number">0{index + 1}</span>
-                    <span className="customer-order-method-icon"><ServiceIcon>{method.icon}</ServiceIcon></span>
-                    <span className="customer-order-method-copy">
-                      <strong>{method.title}</strong>
-                      <small>{method.description}</small>
-                    </span>
-                    <span className="customer-order-method-arrow" aria-hidden="true">↗</span>
-                  </button>
-                ))}
-              </div>
-              <div className="customer-order-method-trim" aria-hidden="true" />
-            </section>
+          <section className="space-y-6">
+            <div>
+              <span className="tag tm mb-2">Order fulfillment</span>
+              <h1 style={{ fontSize: '28px' }}>How would you like to order?</h1>
+              <p className="muted text-sm mt-1">Choose an option to begin browsing the menu.</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {orderMethods.map((method, index) => (
+                <button
+                  key={method.type}
+                  type="button"
+                  onClick={() => selectOrderType(method.type)}
+                  className="card p-6 text-left hover:border-[var(--accent)] hover:shadow-sm transition-all flex flex-col justify-between min-h-[180px]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="w-10 h-10 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
+                        {method.icon}
+                      </div>
+                      <span className="text-xs muted font-mono">0{index + 1}</span>
+                    </div>
+                    <h3 style={{ fontSize: '18px' }} className="mb-1 text-[var(--ink)]">
+                      {method.title}
+                    </h3>
+                    <p className="muted text-xs leading-relaxed">{method.description}</p>
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-[var(--rule)] flex items-center justify-between text-xs font-semibold text-[var(--accent)]">
+                    <span>Select</span>
+                    <span>→</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
 
         {inMenuStep && (
-          <section className="customer-order-main" aria-labelledby="customer-menu-title">
-            <div className="customer-order-page-intro">
+          <section className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--rule)] pb-4">
               <div>
-                <p className="customer-order-section-kicker">{currentMethod?.detail || 'Your order'}</p>
-                <h1 id="customer-menu-title">Choose your dishes</h1>
-                <p>Browse the menu, add a kitchen note, and shape your meal.</p>
+                <span className="tag tm mb-1 capitalize">{orderType?.replace('_', ' ')}</span>
+                <h1 style={{ fontSize: '24px' }}>Choose your dishes</h1>
+                <p className="muted text-sm">Select items and customize with kitchen notes.</p>
               </div>
-              <button type="button" className="customer-order-change-method" onClick={() => { setOrderType(null); setCurrentStep('type'); }}>
-                Change order type <span aria-hidden="true">↗</span>
+              <button
+                type="button"
+                className="btn outline sm self-start sm:self-auto"
+                onClick={() => {
+                  setOrderType(null);
+                  setCurrentStep('type');
+                }}
+              >
+                Change order type
               </button>
             </div>
 
-            <div className="customer-order-content-grid">
-              <div className="customer-order-flow-card">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-8">
                 {orderType === 'delivery' && <DeliveryFlow />}
                 {orderType === 'pickup' && <PickupFlow />}
                 {orderType === 'dine_in' && <DineInFlow />}
               </div>
-              <aside className="customer-order-summary" aria-label="Current order">
-                <div className="customer-order-summary-heading">
-                  <div>
-                    <p>Your selection</p>
-                    <h2>Order basket</h2>
-                  </div>
-                  <span>{itemCount} {itemCount === 1 ? 'item' : 'items'}</span>
+
+              {/* Right Order Summary sidebar for desktop */}
+              <aside className="hidden lg:block lg:col-span-4 sticky top-20">
+                <div className="card p-6">
+                  <Cart onProceedToCheckout={() => setCurrentStep('checkout')} />
                 </div>
-                <Cart onProceedToCheckout={() => setCurrentStep('checkout')} />
               </aside>
             </div>
           </section>
         )}
 
         {inCheckout && (
-          <section className="customer-checkout" aria-labelledby="customer-checkout-heading">
-            <div className="customer-order-page-intro">
+          <section className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--rule)] pb-4">
               <div>
-                <p className="customer-order-section-kicker">Step 3 · Checkout</p>
-                <h1 id="customer-checkout-heading" tabIndex={-1}>Review your order</h1>
-                <p>Check your details and confirm your order.</p>
+                <span className="tag tm mb-1">Final step</span>
+                <h1 style={{ fontSize: '24px' }}>Review your order</h1>
+                <p className="muted text-sm">Provide your details and complete payment.</p>
               </div>
-              <button type="button" className="customer-order-change-method" onClick={() => setCurrentStep('order')}>
-                Back to menu <span aria-hidden="true">↗</span>
+              <button
+                type="button"
+                className="btn outline sm self-start sm:self-auto"
+                onClick={() => setCurrentStep('order')}
+              >
+                ← Back to menu
               </button>
             </div>
-            <div className="customer-checkout-panel"><Checkout /></div>
+
+            <Checkout />
           </section>
         )}
       </main>
 
-      <footer className="customer-order-footer">
-        <Link to="/customer/dashboard" className="customer-order-footer-brand">Maleq<span>.</span></Link>
+      {/* Footer matching reference.html style */}
+      <footer className="mt-16 py-8 px-4 border-t border-[var(--rule)] bg-white text-center text-xs text-[var(--muted)] space-y-2">
+        <div className="flex items-center justify-center gap-6 font-medium">
+          <Link to="/customer/dashboard" className="text-[var(--ink)] hover:text-[var(--accent)] font-semibold">Maleq Cuisine</Link>
+          <Link to="/customer/story" className="text-[var(--muted)] hover:text-[var(--ink)]">Our story</Link>
+          <Link to="/track-order" className="text-[var(--muted)] hover:text-[var(--ink)]">Track an order</Link>
+        </div>
         <p>Coast, kampung, kitchen — follow the story behind the menu.</p>
-        <nav aria-label="Footer navigation">
-          <Link to="/customer/story">Our story</Link>
-          <Link to="/track-order">Track an order</Link>
-        </nav>
       </footer>
 
-      {inMenuStep && (
-        <div className="customer-order-mobile-bar">
-          <button type="button" aria-haspopup="dialog" aria-expanded={cartOpen} aria-controls={cartOpen ? 'customer-order-cart-dialog' : undefined} onClick={() => setCartOpen(true)}>
-            <span className="customer-order-mobile-label"><BasketIcon /> Your order <b>{itemCount}</b></span>
-            <span className="customer-order-mobile-total">RM {calculateTotal()} <span aria-hidden="true">↑</span></span>
+      {/* Mobile Cart Floating Trigger */}
+      {inMenuStep && itemCount > 0 && (
+        <div className="lg:hidden fixed bottom-4 left-4 right-4 z-40">
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="btn primary w-full py-3.5 shadow-lg flex items-center justify-between"
+          >
+            <span>Your order ({itemCount})</span>
+            <span>RM {calculateTotal()} ↑</span>
           </button>
         </div>
       )}
 
+      {/* Mobile Cart Modal */}
       {cartOpen && inMenuStep && (
-        <div className="customer-order-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}>
-          <section id="customer-order-cart-dialog" ref={cartDialogRef} role="dialog" aria-modal="true" aria-labelledby="customer-order-cart-title" className="customer-order-drawer">
-            <div className="customer-order-drawer-heading">
-              <div><p>{itemCount} {itemCount === 1 ? 'item' : 'items'}</p><h2 id="customer-order-cart-title">Your order</h2></div>
-              <button ref={cartCloseRef} type="button" onClick={() => setCartOpen(false)} aria-label="Close order basket">×</button>
+        <div className="scrim show flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
+          <div className="card w-full max-w-lg p-6 rounded-b-none sm:rounded-lg max-h-[85vh] overflow-y-auto bg-white">
+            <div className="flex items-center justify-between mb-4 pb-2 border-b border-[var(--rule)]">
+              <h2 style={{ fontSize: '18px' }}>Your order</h2>
+              <button className="btn outline sm" onClick={() => setCartOpen(false)}>
+                Close
+              </button>
             </div>
-            <Cart onProceedToCheckout={() => { setCartOpen(false); setCurrentStep('checkout'); }} />
-          </section>
+            <Cart onProceedToCheckout={() => {
+              setCartOpen(false);
+              setCurrentStep('checkout');
+            }} />
+          </div>
         </div>
       )}
     </div>

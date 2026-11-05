@@ -1,6 +1,74 @@
 # MaleqCuisine - System State
 
-Last updated: 2026-06-09
+Last updated: 2026-11-05
+
+## Sunset Kitchen Storefront & Storefront Studio Overhaul (Impeccable Design System)
+
+Based on `docs/reference.html` ("Sunset Kitchen Design Reference v3") and guided by the Impeccable design framework:
+1. **Customer Storefront (`Persuade` / `Experience` Mode)**:
+   - **Editorial Atmospheric Hero (`.hero`)**: Rich ink background (`#14110F`) with burnt-orange radial bloom, Source Serif 4 headline, interactive 3-plate stage (`.stage`) with mouse parallax tilt, and floating "Most ordered tonight" card (`.float`) with live add-to-order button.
+   - **Confidence Strip (`.strip`)**: 3 quiet trust pillars for operational status (dynamic today's open hours), family friendliness (kids' portions, high chairs, strollers), and dietary care (100% Halal, house-ground spices).
+   - **Procedural SVG Plate Art (`PlateArt`)**: Handcrafted vector plate graphics (rice/nasi lemak, noodles, wontons, soup, iced tea) rendering crisp top-down ceramic plates for dishes without custom photography.
+   - **Interactive Family Meal Planner (`.sec.w#plan`)**: Group size steppers for adults (13+) and kids (under 13) calculating the optimal feast bundle (signature mains, wok noodles, soup, kids' sets, drinks) with single-click "Add suggested feast to order".
+   - **Table Reservation Card (`.sec#reserve`)**: Guest count chips (2, 4, 6, 8, 10+), date chips (Today, Tomorrow), time slot chips, contact inputs, and instant feedback alert.
+   - **Guest Testimonials & Visit Hours (`.two & .hrs`)**: Authentic diner quotes, Monday–Sunday operating hours table highlighting the active day, and synced branch location.
+   - **Floating Order Tray (`.trayb`) & Slideover Order Drawer (`.drawer`)**: Bottom tray appearing when cart has items, opening a slideover drawer with itemized line items, quantity steppers, 6% service tax calculation, and direct checkout flow.
+   - **Dynamic Top Announcement Bar (`.ann`)**: Auto-synced with admin settings and toggleable.
+
+2. **Storefront Studio Page Management (`Operate` Mode)**:
+   - **Live Visual Split Editor (`DashboardDesigner.jsx`)**: Replaced fragmented blind forms with a live side-by-side studio featuring real-time preview on the left and a contextual section inspector on the right.
+   - **Direct Section Focus**: Clicking any section on the rendered storefront in preview mode automatically focuses its controls in the inspector.
+   - **Live Menu Sync for Hero Special**: Dropdown in the hero inspector connects directly to the live menu database, allowing staff to pick any signature dish in one click.
+   - **Multi-Device Viewport Switcher**: Toggle between Desktop (100%), Tablet (768px), and Mobile (390px) preview modes to verify layout responsiveness before publishing.
+   - **1-Click Announcement Presets**: Quick templates for daily lunch specials, holiday notices, and service hours.
+   - **Operational Rush Toggles**: Instant visibility switches for Meal Planner and Table Reservations when the kitchen or dining floor reaches capacity.
+   - **Unsaved Changes Tracking**: Sticky bottom action bar with dirty-state indicator, Discard, and Publish to Storefront.
+
+### 1. Design Tokens & Visual Hierarchy
+- **Surfaces & Rules**: Warm grey page background (`--ground: #F7F6F4`), crisp white cards (`--card: #FFFFFF`), and clean 1px borders (`--rule: #E6E2DC`).
+- **Inks & Text**: Rich ink (`--ink: #14110F`), high-legibility body (`--text: #2A2520`), and quiet secondary text (`--muted: #6B645C`).
+- **Accent**: Burnt orange (`--accent: #C24100`, hover `--accent-hover: #A63700`, tint `--accent-soft: #FBEBDD`). White text on `#C24100` satisfies WCAG AA 4.5:1 contrast. Strict rule: Orange is an accent for main actions, selections, and active steps—never used as large background fields.
+- **Stage Colors**:
+  - `New`: `#2F5D9E` on `#E4ECF7` (`.t0`)
+  - `Cooking`: `#7A5300` on `#FBF0D3` (`.t1`)
+  - `Ready`: `#1F7A4D` on `#DDF1E5` (`.t2`)
+  - `Served`: `#6B645C` on `#ECE9E4` (`.t3`)
+  - `Late`: `#B42318` on `#FCE4E1` (`.tl`)
+- **Typography**:
+  - UI Font: **Public Sans** (weights 400, 500, 600) with tabular numbers (`tabular-nums`) throughout.
+  - Editorial Font: **Source Serif 4** (weights 400..600, opsz 8..60) strictly for landing headlines and quote cards.
+- **Standardized Components**:
+  - `.btn`: 40px height (48px for `.btn.lg`), 8px radius. Variants: `.primary` (ink), `.accent` (burnt orange), `.outline` (1px clean border), `.ghost-w` (translucent white on dark hero).
+  - `.chip`: 40px height, 8px radius, white surface, active state `.chip.on` with ink background.
+  - `.stepper`: 40px height, 8px radius, with `−` and `+` action buttons and centered counter.
+  - `.ln`: 4-stop order stage progress line (New → Cooking → Ready → Served) with connected nodes and pulse ring on current stage.
+  - `.fld`: Clean vertical form field layout with high-contrast inputs and focus ring.
+  - `.img`: 4:3 fixed aspect ratio dish imagery tiles.
+
+### 2. Revamped Components & Pages
+- **Customer Experience**:
+  - `maleq-admin/src/components/Header.jsx`: Sticky blur navigation with top announcement bar (`.ann`), burnt-orange flame mark, text links, cart badge pill, and account menu.
+  - `maleq-admin/src/components/DashboardSections.jsx`: Full landing page featuring editorial dark Hero with burnt orange radial glow, floating "Most ordered tonight" quick-add card, opening hours strip (`.strip`), menu category tabs (`.tabs`), 4:3 dish cards, interactive Family Meal Planner (`.sec.w#plan`), Table Reservation card (`.sec#reserve`), guest quotes, visit hours, floating bottom tray (`.trayb`), and slideover order drawer (`.drawer`).
+  - `maleq-admin/src/components/CustomerOrderingSystem.jsx`: Unified customer ordering flow with clean modal and category-based dish selection.
+  - `maleq-admin/src/components/MenuSelector.jsx` & `Cart.jsx`: Dish grid with 4:3 image tiles, preparation remarks popup, itemized ticket sidebar, discount tags, and tax calculation.
+  - `maleq-admin/src/components/DeliveryFlow.jsx`, `PickupFlow.jsx`, `DineInFlow.jsx`: Capacity-aware session selector, outlet branch cards, and table selection.
+  - `maleq-admin/src/components/Checkout.jsx`: Clean checkout form with delivery address fields, DuitNow QR vs. FPX payment selector, and receipt upload.
+  - `maleq-admin/src/pages/CustomerOrders.jsx` & `OrderTracking.jsx`: Live order tracking with itemized ticket and shared 4-stop `OrderLine` component.
+  - `maleq-admin/src/pages/CompanyStoryPage.jsx`: Story chapters with Source Serif 4 typography and clean photo cards.
+  - `maleq-admin/src/pages/Login.jsx` & `CustomerRegister.jsx`: Centered authentication cards with burnt-orange mark and standardized `.fld` inputs.
+- **Admin & Kitchen Operations**:
+  - `maleq-admin/src/pages/AdminDashboard.jsx`: 72px `.rail` icon sidebar, quiet top bar, and container shell.
+  - `maleq-admin/src/components/PosTerminal.jsx`: Complete POS register matching `reference.html` POS layout—order type segmented switcher (`.seg`), active order count, dish grid (`.card.item`), sticky order ticket (`.card.ticket` with `.lines` and `.sum`), cash change calculator, and thermal receipt modal.
+  - `maleq-admin/src/components/OrderManagement.jsx`: Kitchen queue matching `reference.html` `.kcols` (New, Cooking, Ready, Served) with order cards (`.kt`), elapsed minute tags, item lists, and embedded `OrderLine`.
+  - `maleq-admin/src/components/PosTableManager.jsx`: Dining floor plan with KPI stats cards, zone filter chips, and table status tags.
+  - `maleq-admin/src/pages/MenuManagement.jsx`: Clean menu catalog, category section manager, and dish creation modal with 4:3 image previews.
+  - `maleq-admin/src/pages/PaymentManagement.jsx`: DuitNow QR pay settings and pending bank receipt verification table.
+  - `maleq-admin/src/pages/SessionManagement.jsx`: Delivery session templates, daily slots, and capacity utilization progress bars.
+  - `maleq-admin/src/pages/RestaurantManagement.jsx`: Outlets directory and branch editor.
+  - `maleq-admin/src/pages/DashboardDesigner.jsx`: Landing page editor with slideshow manager, copy fields, and chapter authoring.
+  - `maleq-admin/src/pages/SuperAdminDashboard.jsx`, `AddAdmin.jsx`, `InviteAdmin.jsx`: Superadmin directory and invitation forms in quiet professional styling.
+
+---
 
 ## Workspace Overview
 

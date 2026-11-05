@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunset Kitchen – Design Reference v3 (Landing, POS, Kitchen, Dashboard)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400..600&display=swap" rel="stylesheet">
+<style>
+/* DESIGN WORLD: quiet professional. White and warm grey surfaces, ink text, one burnt-orange accent. Public Sans for UI, Source Serif 4 for landing headlines only. */
+:root{
+--ink:#14110F;--text:#2A2520;--muted:#6B645C;--rule:#E6E2DC;--ground:#F7F6F4;--card:#fff;
+--accent:#C24100;--accent-hover:#A63700;--accent-soft:#FBEBDD;
+--o7:#DE4F02;--o6:#F57600;--o4:#FF9633;--y4:#FEEC48;--y3:#FFE77A; /* original palette: charts, plates, highlights */
+--new:#2F5D9E;--cook:#7A5300;--ready:#1F7A4D;--late:#B42318;
+--r:8px;--shadow:0 1px 2px rgba(20,17,15,.05),0 10px 24px -14px rgba(20,17,15,.2);
+--ui:'Public Sans',system-ui,sans-serif;--serif:'Source Serif 4',Georgia,serif}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--ui);background:var(--ground);color:var(--text);font-size:15px;line-height:1.55;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+h1,h2,h3{font-weight:600;color:var(--ink);letter-spacing:-.01em;line-height:1.2}
+::selection{background:var(--accent);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--r);font-weight:500;font-size:14px;text-decoration:none;transition:background .15s,border-color .15s}
+.btn.lg{height:48px;padding:0 24px;font-size:15px}
+.btn.primary{background:var(--ink);color:#fff}.btn.primary:hover{background:#2e2722}
+.btn.accent{background:var(--accent);color:#fff}.btn.accent:hover{background:var(--accent-hover)}
+.btn.outline{border:1px solid #cfc9c0;background:#fff}.btn.outline:hover{background:#f4f1ec}
+.btn.ghost-w{border:1px solid rgba(255,255,255,.35);color:#fff}.btn.ghost-w:hover{background:rgba(255,255,255,.1)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px}
+.chip{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--rule);background:#fff;font-weight:500;font-size:14px;white-space:nowrap;transition:.15s}
+.chip:hover:not([disabled]){border-color:#bdb5a9}.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}.chip[disabled]{color:#b3aca2;text-decoration:line-through;cursor:not-allowed;background:#faf9f7}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:6px;font-size:12px;font-weight:500}
+.t0{background:#E4ECF7;color:var(--new)}.t1{background:#FBF0D3;color:var(--cook)}.t2{background:#DDF1E5;color:var(--ready)}.t3{background:#ECE9E4;color:var(--muted)}.tl{background:#FCE4E1;color:var(--late)}.tm{background:var(--accent-soft);color:var(--accent)}
+.stepper{display:inline-flex;align-items:center;border:1px solid #cfc9c0;border-radius:8px;background:#fff}
+.stepper button{width:40px;height:40px;font-size:18px;color:var(--ink)}.stepper button:hover{background:#f4f1ec}.stepper b{min-width:32px;text-align:center;font-weight:500}
+/* order line */
+.ln{display:flex;margin-top:14px}
+.ln i{flex:1;position:relative;font-style:normal;font-size:12px;color:#9a9288;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ln i b{width:10px;height:10px;border-radius:50%;background:#fff;border:1.5px solid #c7bfb3;z-index:1}
+.ln i::before{content:"";position:absolute;top:4px;left:-50%;width:100%;height:2px;background:#e3ddd3}.ln i:first-child::before{display:none}
+.ln i.on{color:var(--text)}.ln i.on b{background:var(--ink);border-color:var(--ink)}.ln i.on::before{background:var(--ink)}
+.ln i.cur{font-weight:600;color:var(--ink)}.ln i.cur b{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+/* dish imagery */
+.img{aspect-ratio:4/3;background:#F1EEE9;border-radius:8px;display:grid;place-items:center;overflow:hidden}.img svg{height:88%;width:auto;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+.sw{position:fixed;z-index:50;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;background:var(--ink);border-radius:10px;max-width:96vw;overflow:auto}
+.sw button{padding:8px 14px;border-radius:7px;color:#cfc8bd;font-size:13px;font-weight:500;white-space:nowrap}.sw button.on{background:#fff;color:var(--ink)}
+.view{display:none}.view.on{display:block}
+/* LANDING */
+.ann{background:var(--ink);color:#e6dfd5;font-size:13px;text-align:center;padding:9px 16px}
+.nav{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:14px 5vw;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.nav ul{display:flex;gap:30px;list-style:none}.nav a{color:var(--muted);text-decoration:none;font-weight:500;font-size:14px}.nav a:hover{color:var(--ink)}.nav a.btn{color:#fff}.nav a.btn:hover{color:#fff}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;color:var(--ink)}.logo i{width:34px;height:34px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center}
+.hero{background:var(--ink);background-image:radial-gradient(620px 420px at 78% 45%,rgba(222,79,2,.32),transparent 70%);padding:72px 5vw 80px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;min-height:600px;overflow:hidden}
+.hero h1{font-family:var(--serif);font-weight:500;font-size:clamp(40px,5.2vw,74px);line-height:1.04;letter-spacing:-.02em;color:#fff;max-width:13ch}
+.hero p{font-size:18px;color:#cdc5ba;max-width:46ch;margin:22px 0 30px}
+.stage{position:relative;aspect-ratio:1;max-width:520px;width:100%;justify-self:center}
+.pl{position:absolute;transition:transform .25s ease-out;filter:drop-shadow(0 24px 30px rgba(0,0,0,.45))}.pl svg{width:100%;height:auto;display:block}
+.pl.a{width:64%;left:16%;top:4%}.pl.b{width:46%;right:0;top:50%}.pl.c{width:38%;left:0;top:56%}
+.float{position:absolute;left:4%;bottom:0;background:#fff;border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);z-index:2}.float b{display:block;color:var(--ink)}
+.strip{background:#fff;border-bottom:1px solid var(--rule);padding:22px 5vw;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.strip b{display:block;color:var(--ink)}
+.sec{padding:84px 5vw}.sec.w{background:#fff;border-block:1px solid var(--rule)}
+.sec>h2,.hd2{font-family:var(--serif);font-weight:500;font-size:clamp(30px,3.4vw,44px);letter-spacing:-.015em;margin-bottom:10px}.lead{font-size:17px;color:var(--muted);max-width:56ch;margin-bottom:28px}
+.tabs{display:flex;gap:26px;border-bottom:1px solid var(--rule);margin-bottom:28px;overflow-x:auto}.tabs button{padding:10px 0;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}.tabs button.on{color:var(--ink);border-color:var(--accent)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px}
+.dish h3{font-size:17px;margin:14px 0 4px;display:flex;justify-content:space-between;gap:10px}.dish h3 span:last-child{font-weight:500;color:var(--muted)}.dish p{color:var(--muted);font-size:14px;min-height:42px}
+.dish .row{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.dish:hover .img svg{transform:scale(1.06) rotate(-2deg)}
+.plan{display:grid;grid-template-columns:1fr 1fr;gap:0;overflow:hidden}.plan>div{padding:32px}.plan>div+div{background:var(--ground);border-left:1px solid var(--rule)}
+.prow{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}.prow small{display:block;color:var(--muted)}
+.sum-l{list-style:none;padding:0;margin:14px 0}.sum-l li{display:flex;justify-content:space-between;padding:7px 0}.sum-l .tot{border-top:1px solid #cfc9c0;margin-top:8px;padding-top:12px;font-size:20px;font-weight:600;color:var(--ink)}
+.rs{padding:32px;display:grid;gap:22px}.rs h3{font-size:14px;color:var(--muted);font-weight:500;margin-bottom:10px}.chips{display:flex;gap:8px;flex-wrap:wrap}
+.rs .row2{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;margin-bottom:14px}.rs .fld{margin:0}.fld input{height:44px;border:1px solid #cfc9c0;border-radius:8px;padding:0 14px;background:#fff}.fld input:focus{border-color:var(--accent);outline:0;box-shadow:0 0 0 3px var(--accent-soft)}
+.err{color:var(--late);font-size:14px;min-height:20px}.okc{background:#DDF1E5;border:1px solid #b9dfc8;border-radius:8px;padding:16px;color:#14583a;display:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.hrs div{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--rule)}.hrs div.today{font-weight:600;color:var(--ink)}
+.mapx{min-height:240px;background:#EAE6DF;border-radius:10px;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted)}
+.quote{font-family:var(--serif);font-size:22px;line-height:1.35;color:var(--ink);max-width:34ch}
+footer{background:var(--ink);color:#bdb5a9;padding:48px 5vw;display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px}footer a{color:#fff;text-decoration:none;margin-right:18px}
+.trayb{position:fixed;left:50%;transform:translate(-50%,20px);bottom:70px;background:var(--ink);color:#fff;border-radius:10px;padding:10px 10px 10px 20px;display:flex;align-items:center;gap:18px;box-shadow:0 18px 40px -12px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.25s;z-index:40}.trayb.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.scrim{position:fixed;inset:0;background:rgba(20,17,15,.4);opacity:0;pointer-events:none;transition:.25s;z-index:60}.scrim.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(420px,100vw);background:#fff;border-left:1px solid var(--rule);transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.7,.2,1);z-index:70;display:flex;flex-direction:column;padding:24px;gap:16px}.drawer.open{transform:none}
+.drawer .dl{overflow:auto;display:grid;gap:14px;flex:1;align-content:start}.lrow{display:flex;gap:12px;align-items:center}.lrow .img{width:60px;flex:none;aspect-ratio:1}.lrow>div:nth-child(2){flex:1;min-width:0}
+/* APP */
+.app{display:grid;grid-template-columns:72px 1fr;min-height:100vh;padding-bottom:80px}
+.rail{background:#fff;border-right:1px solid var(--rule);display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0}.rail .logo{margin-bottom:12px}
+.rail button{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}.rail button:hover{background:#f4f1ec}.rail button.on{background:var(--accent-soft);color:var(--accent)}
+.main{padding:0 28px 28px;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;flex-wrap:wrap}.top h1{font-size:20px}
+.seg{display:flex;gap:24px;border-bottom:1px solid var(--rule)}.seg button{padding:10px 2px;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}.seg button.on{color:var(--ink);border-color:var(--accent)}
+.h4{font-weight:600;color:var(--ink);margin:6px 0 12px;display:flex;gap:8px;align-items:center}.cnt{background:#ECE9E4;color:var(--muted);border-radius:6px;padding:0 8px;font-size:12px;font-weight:500}
+#v-pos .main{display:grid;grid-template-columns:minmax(0,1fr) 360px;column-gap:24px;align-content:start}#v-pos .top{grid-column:1/-1}.left{min-width:0}
+.ords{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:26px}.ord{padding:16px}.ord .hd{display:flex;justify-content:space-between;font-weight:500;color:var(--ink)}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:16px}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.item{padding:10px}.item.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.item h4{font-size:14px;font-weight:500;color:var(--ink);margin:10px 2px 2px}.item .pr{color:var(--muted);margin:0 2px 10px}.item .btn{width:100%}
+.ticket{position:sticky;top:16px;align-self:start;padding:20px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 100px)}
+.lines{overflow:auto;display:grid;gap:12px}.sum div{display:flex;justify-content:space-between;padding:4px 0;color:var(--muted)}.sum .tot{font-size:18px;font-weight:600;color:var(--ink);border-top:1px solid var(--rule);margin-top:8px;padding-top:12px}
+.kcols{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.kcol>h2{font-size:15px;display:flex;justify-content:space-between;padding:12px 4px 12px;border-top:3px solid var(--ink);margin-bottom:12px}.kcol:nth-child(2)>h2{border-color:#D9A100}.kcol:nth-child(3)>h2{border-color:var(--ready)}
+.kt{padding:16px;margin-bottom:12px}.kt .hd{display:flex;justify-content:space-between;align-items:center;font-weight:600;color:var(--ink)}.kt ul{list-style:none;padding:0;margin:12px 0 4px;font-size:16px}.kt li{display:flex;gap:10px;padding:3px 0}.kt li b{min-width:28px;font-weight:600;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}.kpi{padding:18px}.kpi small{color:var(--muted)}.kpi b{display:block;font-size:28px;font-weight:600;color:var(--ink);line-height:1.3}.up{color:var(--ready)}.dn{color:var(--late)}
+.dg{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:16px}.pn{padding:20px}.pn h2{font-size:16px;margin-bottom:16px}
+.chart{display:flex;align-items:flex-end;gap:14px;height:200px}.chart div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.chart span{width:100%;background:#F2C9A6;border-radius:4px 4px 0 0}.chart .pk span{background:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-size:12px;font-weight:500;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--rule)}td{padding:12px 10px;border-bottom:1px solid #F0EDE8}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:24px}.pv{background:var(--ink);color:#fff;border-radius:10px;padding:28px}.pv h3{font-family:var(--serif);font-weight:500;font-size:32px;color:#fff;margin:6px 0 10px}.pv p{color:#cdc5ba;margin-bottom:16px}
+.toast{position:fixed;top:18px;right:18px;background:var(--ink);color:#fff;padding:12px 18px;border-radius:8px;font-weight:500;opacity:0;transform:translateY(-8px);transition:.2s;z-index:90;pointer-events:none}.toast.show{opacity:1;transform:none}
+.swat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.swat div{height:88px;border:1px solid var(--rule);border-radius:8px;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;font-weight:500;font-size:13px}
+@media(max-width:1100px){#v-pos .main{grid-template-columns:1fr}.ticket{position:static;max-height:none}.dg,.ed,.two,.kcols,.plan,.hero{grid-template-columns:1fr}.plan>div+div{border-left:0;border-top:1px solid var(--rule)}.strip{grid-template-columns:1fr}.stage{max-width:380px}}
+@media(max-width:700px){.nav ul{display:none}.app{grid-template-columns:60px 1fr}.main{padding:0 14px 14px}.rs .row2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="pl" cx="38%" cy="32%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E4DED5"/></radialGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".18"/></filter>
+<symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-pos" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h3M8 16h3M14 12h2M14 16h2"/></symbol>
+<symbol id="i-pan" viewBox="0 0 24 24"><circle cx="10" cy="13" r="6"/><path d="M16 13h6M5 7l2 2"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-3 2-3 7-3 9h3"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+</defs></svg>
+
+<!-- LANDING -->
+<section class="view on" id="v-land">
+<div class="ann" id="promo">Lunch set from $12. Weekdays 11:00 to 15:00.</div>
+<nav class="nav"><div class="logo"><i><svg class="ic" style="fill:currentColor;stroke:none"><use href="#i-mark"/></svg></i><span id="brand">Sunset Kitchen</span></div>
+<ul><li><a href="#menu-l">Menu</a></li><li><a href="#plan">Plan a meal</a></li><li><a href="#reserve">Reserve</a></li><li><a href="#visit">Visit</a></li></ul><a class="btn primary" href="#menu-l">Order online</a></nav>
+<header class="hero" id="hero"><div><h1 id="hTitle">A table for the whole family.</h1><p id="hSub">Fresh dishes cooked to order, a kids' menu they will actually eat, and room for the stroller. Open every day until 10pm.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn accent lg" href="#reserve">Reserve a table</a><a class="btn ghost-w lg" href="#menu-l">View menu</a></div></div>
+<div class="stage"><div class="pl a" data-d="14" id="pa"></div><div class="pl b" data-d="26" id="pb"></div><div class="pl c" data-d="38" id="pc"></div>
+<div class="float"><div style="width:48px" id="fl"></div><div><small class="muted">Most ordered tonight</small><b>Stir-fried noodles</b><span class="muted">$21.00</span></div><button class="btn outline" id="flb">Add</button></div></div></header>
+<div class="strip"><div><b id="openNow">Open today</b><span class="muted">Reservations for 2 to 20 guests</span></div><div><b>Made for families</b><span class="muted">Kids' menu, high chairs, space for strollers</span></div><div><b>Allergies</b><span class="muted">Ingredient information available on request</span></div></div>
+<section class="sec" id="menu-l"><h2>Our menu</h2><p class="lead">Cooked to order. Mild by default, and we are happy to adjust the spice.</p><div class="tabs" id="ltabs"></div><div class="mgrid" id="lmenu"></div></section>
+<section class="sec w" id="plan"><h2>Plan your family meal</h2><p class="lead">Tell us who is coming and we will suggest how much to order.</p>
+<div class="card plan"><div><div class="prow"><div><b>Adults</b><small>Age 13 and over</small></div><div class="stepper"><button aria-label="Fewer adults" data-p="a-">−</button><b id="na">2</b><button aria-label="More adults" data-p="a+">+</button></div></div>
+<div class="prow"><div><b>Children</b><small>Under 13</small></div><div class="stepper"><button aria-label="Fewer children" data-p="c-">−</button><b id="nc">2</b><button aria-label="More children" data-p="c+">+</button></div></div></div>
+<div><b style="color:var(--ink)">Suggested order</b><ul class="sum-l" id="plist"></ul><button class="btn accent lg" style="width:100%" id="padd">Add to my order</button></div></div></section>
+<section class="sec" id="reserve"><h2>Reserve a table</h2><p class="lead">Choose a time and we will hold the table for 15 minutes.</p>
+<div class="card rs"><div><h3>Guests</h3><div class="chips" id="rp"></div></div><div><h3>Date</h3><div class="chips" id="rd"></div></div><div><h3>Time</h3><div class="chips" id="rt2"></div></div>
+<div class="row2"><label class="fld">Name<input id="rn" placeholder="Full name"></label><label class="fld">Phone<input id="rph" placeholder="+60 12 345 6789"></label><button class="btn accent lg" id="rsv">Request table</button></div>
+<div class="err" id="rerr" role="alert"></div><div class="okc" id="rok"></div></div></section>
+<section class="sec w"><div class="two"><div><h2 class="hd2">What guests say</h2><p class="quote">"The kids had their food in minutes, and we actually got to finish our own."</p><p class="muted" style="margin:10px 0 28px">Aisha R., mother of two</p><p class="quote">"Generous portions, fair prices, and patient staff."</p><p class="muted" style="margin-top:10px">Daniel T.</p></div>
+<div id="visit"><h2 class="hd2">Visit</h2><div class="hrs" id="hrs" style="margin-bottom:20px"></div><div class="mapx">Map placeholder<br>12 Jalan Bukit, Kuala Lumpur</div></div></div></section>
+<footer><div class="logo" style="color:#fff">Sunset Kitchen</div><div><a href="#">Instagram</a><a href="#">Facebook</a><a href="#">Contact</a></div></footer>
+<div class="trayb" id="trayb"><span id="traytxt"></span><button class="btn accent" id="trayopen">View order</button></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Your order"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:24px">Your order</h2><button class="btn outline" id="dclose">Close</button></div><div class="dl" id="dl"></div>
+<div class="sum"><div><span>Subtotal</span><span id="dsub"></span></div><div><span>Service tax 6%</span><span id="dtax"></span></div><div class="tot"><span>Total</span><span id="dtot"></span></div></div><button class="btn accent lg" id="dgo">Place order</button></aside>
+</section>
+
+<!-- POS -->
+<section class="view" id="v-pos"><div class="app"><aside class="rail" data-rail="pos"></aside><div class="main">
+<div class="top"><h1>Point of sale</h1><div class="seg"><button class="on">Dine in</button><button>Take away</button><button>Delivery</button><button>Cancelled</button></div></div>
+<div class="left"><div class="h4">Active orders <span class="cnt" id="ocount"></span></div><div class="ords" id="ords"></div>
+<div class="h4">Menu <span class="cnt" id="mcount"></span></div><div class="cats" id="cats"></div><div class="menu" id="menu"></div></div>
+<aside class="card ticket"><div><b style="font-size:16px;color:var(--ink)">Order summary</b><div class="muted" id="tno"></div></div><div class="lines" id="lines"></div>
+<div class="sum"><div><span>Price</span><span id="sP"></span></div><div><span>Service tax 6%</span><span id="sT"></span></div><div><span>Discount</span><span>$0.00</span></div><div class="tot"><span>Total</span><span id="sTot"></span></div></div>
+<button class="btn accent lg" id="pay">Pay</button><button class="btn outline" id="send">Send to kitchen</button></aside></div></div></section>
+
+<!-- KITCHEN -->
+<section class="view" id="v-kit"><div class="app"><aside class="rail" data-rail="kit"></aside><div class="main">
+<div class="top"><h1>Kitchen display</h1><span class="muted">Advance a ticket when its stage is done</span></div><div class="kcols" id="kcols"></div></div></div></section>
+
+<!-- DASHBOARD -->
+<section class="view" id="v-dash"><div class="app"><aside class="rail" data-rail="dash"></aside><div class="main">
+<div class="top"><h1>Overview</h1><button class="btn primary">Export report</button></div>
+<div class="kpis"><div class="card kpi"><small>Today's sales</small><b>$4,820</b><span class="up">+12% vs last Tuesday</span></div><div class="card kpi"><small>Orders</small><b>186</b><span class="up">+8%</span></div><div class="card kpi"><small>Average ticket</small><b>$25.90</b><span class="dn">−2%</span></div><div class="card kpi"><small>Top item</small><b style="font-size:20px;line-height:2">Stir-fried noodles</b><span class="muted">48 sold</span></div></div>
+<div class="dg"><div class="card pn"><h2>Sales this week</h2><div class="chart"><div><span style="height:55%"></span>Mon</div><div><span style="height:48%"></span>Tue</div><div><span style="height:62%"></span>Wed</div><div><span style="height:58%"></span>Thu</div><div class="pk"><span style="height:92%"></span>Fri</div><div class="pk"><span style="height:100%"></span>Sat</div><div><span style="height:74%"></span>Sun</div></div></div>
+<div class="card pn"><h2>Recent orders</h2><table id="rt"></table></div></div>
+<div class="card pn" style="margin-top:16px"><h2>Website: landing page editor</h2><div class="ed"><div>
+<label class="fld">Restaurant name<input id="iN" value="Sunset Kitchen"></label><label class="fld">Hero headline<input id="iT" value="A table for the whole family."></label><label class="fld">Hero text<input id="iS" value="Fresh dishes cooked to order, a kids' menu they will actually eat, and room for the stroller. Open every day until 10pm."></label><label class="fld">Announcement bar<input id="iP" value="Lunch set from $12. Weekdays 11:00 to 15:00."></label>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn outline" id="rst">Reset</button><button class="btn accent" id="pub">Publish changes</button></div><p class="muted" style="margin-top:12px;font-size:13px">Menu items are shared with the POS, so you edit them once.</p></div>
+<div class="pv"><small style="color:#bdb5a9">Live preview</small><h3 id="pT">A table for the whole family.</h3><p id="pS">Fresh dishes cooked to order, a kids' menu they will actually eat, and room for the stroller. Open every day until 10pm.</p><span class="btn accent">Reserve a table</span></div></div></div>
+</div></div></section>
+
+<!-- DESIGN SYSTEM -->
+<section class="view" id="v-ds"><div style="max-width:1040px;margin:auto;padding:48px 24px 120px">
+<h1 style="font-family:var(--serif);font-weight:500;font-size:48px">Sunset Kitchen design system</h1><p class="muted" style="margin:10px 0 32px;max-width:62ch">White and warm-grey surfaces, ink text and one burnt-orange accent. Public Sans for everything in the apps, Source Serif 4 for landing headlines. Status is shown on a four-stop order line.</p>
+<h2 style="font-size:18px;margin-bottom:12px">Colour</h2><div class="swat" id="swat"></div>
+<h2 style="font-size:18px;margin:32px 0 12px">Type</h2><div class="card pn"><div style="font-family:var(--serif);font-size:44px;font-weight:500;letter-spacing:-.02em;color:var(--ink)">A table for the whole family</div><p style="margin-top:10px">Public Sans 400 and 500 for UI at 14 to 16px. Headings 600. Numbers are tabular. Serif is landing-only, weight 500.</p></div>
+<h2 style="font-size:18px;margin:32px 0 12px">Components</h2><div class="card pn" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn primary">Primary</button><button class="btn accent">Accent</button><button class="btn outline">Outline</button><span class="chip on">All menu</span><span class="chip">Soups</span><span class="tag t0">New</span><span class="tag t1">Cooking</span><span class="tag t2">Ready</span><span class="tag t3">Served</span><span class="tag tl">Late</span><div class="stepper"><button>−</button><b>2</b><button>+</button></div></div>
+<div class="card pn" style="margin-top:16px;max-width:460px"><div id="dsln"></div></div>
+<h2 style="font-size:18px;margin:32px 0 12px">Rules</h2><div class="card pn"><ul style="padding-left:20px;display:grid;gap:8px"><li>Orange is an accent for the main action, selection and the current step, never a background field. The accent is #C24100 so white text passes 4.5:1.</li><li>Weights stay at 400 to 600. No uppercase headings, no outlines thicker than 1px, one soft shadow.</li><li>Dish imagery is a top-down plate render until real photography replaces it. Keep the 4:3 tile.</li><li>Order stages are always New, Cooking, Ready, Served, with the same colours on POS, kitchen and dashboard.</li><li>Touch targets are 40px minimum and 48px for primary actions.</li></ul></div>
+</div></section>
+<div class="toast" id="toast"></div>
+<nav class="sw"><button class="on" data-v="land">Landing</button><button data-v="pos">POS</button><button data-v="kit">Kitchen</button><button data-v="dash">Dashboard</button><button data-v="ds">Design system</button></nav>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],money=n=>'$'+n.toFixed(2);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)};
+/* top-down plate renders (placeholders for real photography) */
+const rnd=s=>{let a=s*9301+49297;return()=>(a=(a*9301+49297)%233280)/233280};
+function food(k,id){const r=rnd(id*13+5),R=(a,b)=>a+(b-a)*r();let o='';
+const dots=(c,n,rad,sz)=>{for(let i=0;i<n;i++){const t=r()*6.283,d=Math.sqrt(r())*rad,x=60+Math.cos(t)*d,y=60+Math.sin(t)*d;o+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(sz*R(.7,1.3)).toFixed(1)}" ry="${(sz*R(.5,1)).toFixed(1)}" fill="${c[i%c.length]}" transform="rotate(${R(0,180).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}};
+const wave=(n,col)=>{for(let i=0;i<n;i++){const x=R(28,62),y=R(32,88),s=r()>.5?1:-1;o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${9*s} -12 ${18*s} 0t${18*s} 0" fill="none" stroke="${col[i%3]}" stroke-width="2.6" stroke-linecap="round"/>`}};
+if(k==='noodle'||k==='kids'){wave(k==='kids'?14:22,['#D9A441','#E8BD62','#C98B2B']);dots(['#5E8C3A','#C8321E'],7,26,2);if(k==='kids')o+='<rect x="62" y="72" width="34" height="10" rx="5" fill="#A4432A" transform="rotate(-20 79 77)"/>'}
+if(k==='rice'){dots(['#F1DDA7','#E9C77A','#F8EDCB'],80,28,3.2);dots(['#5E8C3A','#E0705A'],9,26,2.2)}
+if(k==='wonton'){for(let i=0;i<6;i++){const a=i*60+R(-8,8),x=60+Math.cos(a/57.3)*(i?24:0),y=60+Math.sin(a/57.3)*(i?24:0);o+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)})"><path d="M-13 0q13 -20 26 0q-13 7 -26 0z" fill="#E2A64A"/><path d="M-13 0q13 7 26 0" stroke="#B97A22" fill="none" stroke-width="1.2"/></g>`}}
+if(k==='burger'){for(let i=0;i<10;i++)o+=`<rect x="${R(22,86).toFixed(0)}" y="${R(26,92).toFixed(0)}" width="22" height="4" rx="2" fill="#E8B84E" transform="rotate(${R(0,180).toFixed(0)} 60 60)"/>`;o+='<circle cx="60" cy="58" r="26" fill="#D9953F"/><circle cx="55" cy="52" r="19" fill="#fff" opacity=".14"/>';dots(['#F6E2B3'],14,17,2)}
+if(k==='sausage'){o+='<rect x="26" y="38" width="68" height="17" rx="8.5" fill="#A4432A" transform="rotate(-10 60 46)"/><rect x="26" y="62" width="68" height="17" rx="8.5" fill="#8E3722" transform="rotate(6 60 70)"/><rect x="32" y="41" width="56" height="3" rx="1.5" fill="#fff" opacity=".25" transform="rotate(-10 60 46)"/><path d="M32 52q8-6 16 0t16 0 16 0" fill="none" stroke="#E9C23B" stroke-width="2.5" stroke-linecap="round"/>';dots(['#5E8C3A'],6,30,2)}
+if(k==='soup'){o+='<circle cx="60" cy="60" r="38" fill="#fff" stroke="#E3DDD3"/><circle cx="60" cy="60" r="32" fill="#C9541E"/><circle cx="56" cy="56" r="24" fill="#E07A36" opacity=".55"/>';dots(['#5E8C3A'],12,22,2.4);dots(['#F3E6C4'],4,18,4)}
+if(k==='tea'){o+='<circle cx="60" cy="60" r="36" fill="#F0C75A"/><circle cx="60" cy="60" r="31" fill="#F7DC86" opacity=".75"/>';for(let i=0;i<4;i++)o+=`<rect x="${R(40,70).toFixed(0)}" y="${R(40,70).toFixed(0)}" width="14" height="14" rx="3" fill="#fff" opacity=".5" transform="rotate(${R(0,60).toFixed(0)} 60 60)"/>`;o+='<circle cx="72" cy="50" r="11" fill="#F8E88A" stroke="#E7CE45"/><path d="M72 40v20M62 50h20" stroke="#E7CE45"/><path d="M44 38L80 84" stroke="#C24100" stroke-width="3" stroke-linecap="round"/>'}
+return `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="url(#pl)" filter="url(#sh)"/><circle cx="60" cy="60" r="43" fill="none" stroke="#E3DDD3"/>${o}</svg>`}
+const pic=m=>`<div class="img">${food(m.k,m.id)}</div>`;
+/* data */
+const MENU=[
+{id:1,n:'Deep-fried wonton',p:15,c:'Appetizer',k:'wonton',d:'Crisp parcels of pork and prawn with sweet chilli.'},
+{id:2,n:'Stir-fried noodles',p:21,c:'Meals',k:'noodle',d:'Wok-fired egg noodles with seafood and greens.'},
+{id:3,n:'Spicy chicken tendon',p:31,c:'Meals',k:'soup',d:'Slow-cooked tendon in a fragrant chilli broth.'},
+{id:4,n:'Fried rice with pork',p:40,c:'Meals',k:'rice',d:'Smoky rice, roast pork, egg and spring onion.'},
+{id:5,n:'Sausages',p:15,c:'Side dish',k:'sausage',d:'Grilled pork sausages with house mustard.'},
+{id:6,n:'Lambrata burger',p:30,c:'Meals',k:'burger',d:'Beef patty, brioche bun and a side of fries.'},
+{id:7,n:'Hot and sour soup',p:12,c:'Soups',k:'soup',d:'Tofu, mushroom and pepper in a light broth.'},
+{id:8,n:'Iced lemon tea',p:5,c:'Beverages',k:'tea',d:'Black tea over ice with fresh lemon.'},
+{id:9,n:"Kids' noodles",p:9,c:'Kids',k:'kids',d:'A smaller portion with a sausage on the side.'}];
+const TG={1:"Kids' pick",2:'Mild',4:"Kids' pick",5:"Kids' pick",9:"Kids' pick"};
+const CATS=['All menu','Meals','Soups','Beverages','Appetizer','Side dish','Kids'];
+const ST=['New','Cooking','Ready','Served'];
+const line=s=>`<div class="ln" aria-label="Stage: ${ST[s]}">${ST.map((x,i)=>`<i class="${i<=s?'on':''} ${i===s?'cur':''}"><b></b>${x}</i>`).join('')}</div>`;
+let orders=[{id:219020,t:'Table 7',s:0,a:2,l:[[2,2],[7,2]]},{id:219021,t:'Table 4',s:1,a:11,l:[[4,1],[5,2],[1,1]]},{id:219022,t:'Table 2',s:2,a:6,l:[[6,1],[3,1],[1,2]]}];
+const nm=id=>MENU.find(m=>m.id==id).n,cnt=o=>o.l.reduce((a,x)=>a+x[1],0),pr=id=>MENU.find(m=>m.id==id).p;let nextId=219023;
+/* shell */
+const RI=[['pos','Point of sale','pos'],['kit','Kitchen','pan'],['dash','Overview','chart'],['dash','Menu','fork'],['dash','Website','globe'],['dash','Settings','gear']];
+$$('[data-rail]').forEach(r=>{const cur=r.dataset.rail;r.innerHTML=`<div class="logo"><i><svg class="ic" style="fill:currentColor;stroke:none"><use href="#i-mark"/></svg></i></div>`+RI.map(([v,l,i],ix)=>`<button aria-label="${l}" class="${v===cur&&ix<3?'on':''}" data-go="${v}"><svg class="ic"><use href="#i-${i}"/></svg></button>`).join('')});
+const go=v=>{$$('.sw button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));scrollTo(0,0)};
+$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));$$('.sw button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+/* LANDING: hero plates follow the cursor */
+$('#pa').innerHTML=food('noodle',2);$('#pb').innerHTML=food('rice',4);$('#pc').innerHTML=food('wonton',1);$('#fl').innerHTML=food('noodle',2);
+$('#hero').addEventListener('mousemove',e=>{const b=e.currentTarget.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;$$('.pl').forEach(p=>p.style.transform=`translate(${(-x*p.dataset.d).toFixed(1)}px,${(-y*p.dataset.d).toFixed(1)}px)`)});
+/* hours + open status */
+const HR=[['Sunday',10,21],['Monday',11,22],['Tuesday',11,22],['Wednesday',11,22],['Thursday',11,22],['Friday',11,22],['Saturday',10,23]],now=new Date(),td=HR[now.getDay()],h=now.getHours();
+$('#openNow').textContent=h>=td[1]&&h<td[2]?`Open now until ${td[2]}:00`:`Opens today at ${td[1]}:00`;
+$('#hrs').innerHTML=HR.slice(1).concat(HR.slice(0,1)).map(d=>`<div class="${d[0]===td[0]?'today':''}"><span>${d[0]}${d[0]===td[0]?' (today)':''}</span><span>${d[1]}:00 to ${d[2]}:00</span></div>`).join('');
+/* landing menu + order tray */
+const tray={};let lcat='All menu';
+const tcount=()=>Object.values(tray).reduce((a,b)=>a+b,0),tsub=()=>Object.keys(tray).reduce((a,i)=>a+pr(i)*tray[i],0);
+function addT(id,d){tray[id]=Math.max(0,(tray[id]||0)+d);if(!tray[id])delete tray[id];lmenu();drawTray()}
+function lmenu(){$('#ltabs').innerHTML=CATS.map(c=>`<button class="${c===lcat?'on':''}" data-c="${c}">${c}</button>`).join('');
+$$('#ltabs button').forEach(b=>b.onclick=()=>{lcat=b.dataset.c;lmenu()});
+$('#lmenu').innerHTML=MENU.filter(m=>lcat==='All menu'||m.c===lcat).map(m=>{const q=tray[m.id]||0;return `<article class="dish">${pic(m)}<h3><span>${m.n}</span><span>${money(m.p)}</span></h3><p>${m.d}</p><div class="row">${TG[m.id]?`<span class="tag tm">${TG[m.id]}</span>`:'<span></span>'}${q?`<div class="stepper"><button aria-label="Remove one" data-t="${m.id}" data-d="-1">−</button><b>${q}</b><button aria-label="Add one" data-t="${m.id}" data-d="1">+</button></div>`:`<button class="btn outline" data-t="${m.id}" data-d="1">Add</button>`}</div></article>`}).join('');
+$$('#lmenu [data-t]').forEach(b=>b.onclick=()=>addT(+b.dataset.t,+b.dataset.d))}
+function drawTray(){const n=tcount();$('#trayb').classList.toggle('show',n>0);$('#traytxt').textContent=`${n} item${n>1?'s':''} · ${money(tsub()*1.06)}`;
+const ids=Object.keys(tray);$('#dl').innerHTML=ids.length?ids.map(i=>{const m=MENU.find(x=>x.id==i);return `<div class="lrow">${pic(m)}<div><b style="color:var(--ink)">${m.n}</b><div class="muted">${money(m.p)}</div></div><div class="stepper"><button aria-label="Remove one" data-t="${m.id}" data-d="-1">−</button><b>${tray[i]}</b><button aria-label="Add one" data-t="${m.id}" data-d="1">+</button></div></div>`}).join(''):'<p class="muted">Your order is empty. Add dishes from the menu.</p>';
+$$('#dl [data-t]').forEach(b=>b.onclick=()=>addT(+b.dataset.t,+b.dataset.d));const s=tsub();$('#dsub').textContent=money(s);$('#dtax').textContent=money(s*.06);$('#dtot').textContent=money(s*1.06);$('#dgo').disabled=!n}
+const dr=o=>{$('#drawer').classList.toggle('open',o);$('#scrim').classList.toggle('show',o)};
+$('#trayopen').onclick=()=>dr(true);$('#dclose').onclick=()=>dr(false);$('#scrim').onclick=()=>dr(false);
+$('#dgo').onclick=()=>{orders.unshift({id:nextId++,t:'Online',s:0,a:0,l:Object.keys(tray).map(i=>[+i,tray[i]])});for(const k in tray)delete tray[k];dr(false);lmenu();drawTray();ords();kit();rtab();tick();toast('Order placed. Ready in about 20 minutes.')};
+$('#flb').onclick=()=>{addT(2,1);toast('Added to your order')};
+/* planner */
+const P={a:2,c:2};
+function plan(){$('#na').textContent=P.a;$('#nc').textContent=P.c;const g=P.a+P.c,mains=Math.max(1,Math.ceil(g/2)),nd=Math.ceil(mains/2),
+items=[[2,nd],[4,mains-nd],[7,Math.ceil(g/4)],[9,P.c],[8,g]].filter(x=>x[1]>0);P.items=items;
+$('#plist').innerHTML=items.map(x=>`<li><span>${x[1]} × ${nm(x[0])}</span><span>${money(pr(x[0])*x[1])}</span></li>`).join('')+`<li class="tot"><span>Estimated total</span><span>${money(items.reduce((a,x)=>a+pr(x[0])*x[1],0))}</span></li>`}
+$$('[data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.p[0],d=b.dataset.p[1]==='+'?1:-1;P[k]=Math.min(12,Math.max(k==='a'?1:0,P[k]+d));plan()});
+$('#padd').onclick=()=>{P.items.forEach(x=>addT(x[0],x[1]));toast('Suggested items added to your order')};
+/* reservation */
+const R={p:4,d:0,t:'18:30'},SL=['17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30'];
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],dl=i=>{const d=new Date();d.setDate(d.getDate()+i);return d};
+function res(){$('#rp').innerHTML=[2,3,4,5,6,8].map(n=>`<button class="chip ${R.p===n?'on':''}" data-k="p" data-v="${n}">${n===8?'8+':n}</button>`).join('');
+$('#rd').innerHTML=[0,1,2,3,4].map(i=>{const d=dl(i);return `<button class="chip ${R.d===i?'on':''}" data-k="d" data-v="${i}">${i===0?'Today':i===1?'Tomorrow':DN[d.getDay()]+' '+d.getDate()}</button>`}).join('');
+const r=rnd(R.p*7+R.d*3+1);$('#rt2').innerHTML=SL.map(t=>{const full=r()<.25&&t!==R.t;return `<button class="chip ${R.t===t?'on':''}" data-k="t" data-v="${t}" ${full?'disabled aria-label="'+t+' is full"':''}>${t}</button>`}).join('');
+$$('#v-land [data-k]').forEach(b=>b.onclick=()=>{R[b.dataset.k]=b.dataset.k==='t'?b.dataset.v:+b.dataset.v;$('#rok').style.display='none';res()})}
+$('#rsv').onclick=()=>{const n=$('#rn').value.trim(),e=$('#rerr');if(!n){e.textContent='Enter your name so we can hold the table.';$('#rn').focus();return}e.textContent='';const d=dl(R.d);
+const o=$('#rok');o.style.display='block';o.textContent=`Thank you, ${n}. We have requested a table for ${R.p===8?'8 or more':R.p} on ${DN[d.getDay()]} ${d.getDate()} at ${R.t}. We will confirm by phone shortly.`}
+/* POS */
+let cat='All menu';const cart={2:1,1:2};
+function ords(){$('#ocount').textContent=orders.filter(o=>o.s<3).length;$('#ords').innerHTML=orders.filter(o=>o.s<3).map(o=>`<div class="card ord"><div class="hd"><span>#${o.id}</span><span class="muted">${o.t} · ${cnt(o)} items</span></div>${line(o.s)}</div>`).join('')}
+function cats(){$('#cats').innerHTML=CATS.map(c=>`<button class="chip ${c===cat?'on':''}" data-c="${c}">${c}</button>`).join('');$$('#cats .chip').forEach(b=>b.onclick=()=>{cat=b.dataset.c;cats();menu()})}
+function menu(){const l=MENU.filter(m=>cat==='All menu'||m.c===cat);$('#mcount').textContent=l.length;
+$('#menu').innerHTML=l.map(m=>{const q=cart[m.id]||0;return `<article class="card item ${q?'sel':''}">${pic(m)}<h4>${m.n}</h4><div class="pr">${money(m.p)}</div>${q?`<div class="stepper"><button aria-label="Remove one" data-id="${m.id}" data-d="-1">−</button><b>${q}</b><button aria-label="Add one" data-id="${m.id}" data-d="1">+</button></div>`:`<button class="btn outline" data-id="${m.id}" data-d="1">Add item</button>`}</article>`}).join('');
+$$('#menu [data-id]').forEach(b=>b.onclick=()=>{const id=+b.dataset.id;cart[id]=Math.max(0,(cart[id]||0)+ +b.dataset.d);if(!cart[id])delete cart[id];menu();tick()})}
+function tick(){let s=0;const ids=Object.keys(cart);$('#lines').innerHTML=ids.length?ids.map(i=>{const m=MENU.find(x=>x.id==i);s+=m.p*cart[i];return `<div class="lrow">${pic(m)}<div><b style="color:var(--ink);font-weight:500">${m.n}</b><div class="muted">${money(m.p)} × ${cart[i]}</div></div></div>`}).join(''):'<p class="muted">No items yet. Select a dish to add it.</p>';
+$('#sP').textContent=money(s);$('#sT').textContent=money(s*.06);$('#sTot').textContent=money(s*1.06);$('#tno').textContent='#'+nextId+' · Table 5'}
+$('#pay').onclick=()=>toast('Payment received');
+$('#send').onclick=()=>{const l=Object.keys(cart).map(i=>[+i,cart[i]]);if(!l.length)return toast('Add an item first');orders.unshift({id:nextId++,t:'Table 5',s:0,a:0,l});for(const k in cart)delete cart[k];menu();tick();ords();kit();rtab();toast('Sent to kitchen')};
+/* kitchen */
+const ACT=['Start cooking','Mark ready','Mark served'];
+function kit(){$('#kcols').innerHTML=[0,1,2].map(s=>{const l=orders.filter(o=>o.s===s);return `<div class="kcol"><h2><span>${ST[s]}</span><span class="muted">${l.length}</span></h2>${l.map(o=>`<div class="card kt"><div class="hd"><span>#${o.id} · ${o.t}</span><span class="tag ${o.a>=10&&s<2?'tl':'t3'}">${o.a} min</span></div><ul>${o.l.map(x=>`<li><b>${x[1]}×</b>${nm(x[0])}</li>`).join('')}</ul>${line(o.s)}<button class="btn ${s===1?'primary':'accent'}" style="width:100%;margin-top:14px" data-adv="${o.id}">${ACT[s]}</button></div>`).join('')||'<p class="muted">Nothing here. New orders appear in this column.</p>'}</div>`}).join('');
+$$('[data-adv]').forEach(b=>b.onclick=()=>{orders.find(x=>x.id==b.dataset.adv).s++;ords();kit();rtab()})}
+function rtab(){$('#rt').innerHTML='<tr><th>Order</th><th>Items</th><th>Status</th></tr>'+orders.slice(0,5).map(o=>`<tr><td>#${o.id}</td><td>${cnt(o)}</td><td><span class="tag t${o.s}">${ST[o.s]}</span></td></tr>`).join('')}
+/* editor */
+$('#iT').oninput=e=>$('#pT').textContent=e.target.value;$('#iS').oninput=e=>$('#pS').textContent=e.target.value;
+$('#pub').onclick=()=>{$('#hTitle').textContent=$('#iT').value;$('#hSub').textContent=$('#iS').value;$('#promo').textContent=$('#iP').value;$('#brand').textContent=$('#iN').value;toast('Published')};
+$('#rst').onclick=()=>location.reload();
+$('#swat').innerHTML=[['Accent','#C24100','Main action, selection','#fff'],['Burnt orange','#DE4F02','Brand highlights','#fff'],['Orange','#F57600','Charts','#14110F'],['Light orange','#FF9633','Charts','#14110F'],['Yellow','#FEEC48','Rare highlight','#14110F'],['Ink','#14110F','Text, primary button','#fff'],['White','#FFFFFF','Cards, nav','#14110F'],['Warm grey','#F7F6F4','Page background','#14110F'],['Ready green','#1F7A4D','Ready only','#fff']].map(c=>`<div style="background:${c[1]};color:${c[3]}">${c[0]}<span style="font-weight:400">${c[1]} · ${c[2]}</span></div>`).join('');
+$('#dsln').innerHTML='<b style="color:var(--ink)">Order line</b>'+line(1);
+lmenu();drawTray();plan();res();ords();cats();menu();tick();kit();rtab();
+</script></body></html>

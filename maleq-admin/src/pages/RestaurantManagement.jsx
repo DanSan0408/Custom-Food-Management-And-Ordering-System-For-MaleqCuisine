@@ -1,6 +1,8 @@
 import { useCallback, useState, useEffect } from 'react';
 import axios from 'axios';
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+
 export default function RestaurantManagement() {
     const [branches, setBranches] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -16,13 +18,12 @@ export default function RestaurantManagement() {
         is_active: true
     });
 
-    const token = localStorage.getItem('accessToken');
-
+    const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
 
     const fetchBranches = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await axios.get('http://localhost:5000/api/admin/branches', {
+            const response = await axios.get(`${API_BASE}/api/admin/branches`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             setBranches(response.data.branches || []);
@@ -36,11 +37,8 @@ export default function RestaurantManagement() {
     }, [token]);
 
     useEffect(() => {
-        // Starting the request also sets its loading or authentication state.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchBranches();
     }, [fetchBranches]);
-
 
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -56,13 +54,13 @@ export default function RestaurantManagement() {
         try {
             if (editingId) {
                 await axios.put(
-                    `http://localhost:5000/api/admin/branches/${editingId}`,
+                    `${API_BASE}/api/admin/branches/${editingId}`,
                     formData,
                     { headers: { 'Authorization': `Bearer ${token}` } }
                 );
             } else {
                 await axios.post(
-                    'http://localhost:5000/api/admin/branches',
+                    `${API_BASE}/api/admin/branches`,
                     formData,
                     { headers: { 'Authorization': `Bearer ${token}` } }
                 );
@@ -94,7 +92,7 @@ export default function RestaurantManagement() {
         if (window.confirm('Are you sure you want to delete this branch?')) {
             try {
                 await axios.delete(
-                    `http://localhost:5000/api/admin/branches/${branchId}`,
+                    `${API_BASE}/api/admin/branches/${branchId}`,
                     { headers: { 'Authorization': `Bearer ${token}` } }
                 );
                 fetchBranches();
@@ -118,127 +116,137 @@ export default function RestaurantManagement() {
     };
 
     if (loading) {
-        return <div className="text-center py-8"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div></div>;
+        return (
+            <div className="card p-12 text-center text-[var(--muted)]">
+                <p>Loading restaurant branches…</p>
+            </div>
+        );
     }
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
-                <h2 className="text-2xl font-black tracking-tight text-slate-900">Restaurant Branches</h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 className="text-2xl font-semibold text-[var(--ink)]">Restaurant outlets</h2>
+                    <p className="text-sm text-[var(--muted)]">Manage pickup locations, contact numbers and map coordinates.</p>
+                </div>
                 <button
+                    type="button"
                     onClick={() => setShowForm(!showForm)}
-                    className="btn-base bg-orange-500 text-white hover:bg-orange-600"
+                    className="btn accent"
                 >
-                    {showForm ? '✕ Cancel' : '+ Add Branch'}
+                    {showForm ? 'Cancel' : '+ Add outlet'}
                 </button>
             </div>
 
             {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                    {error}
+                <div className="tag tl text-sm py-2 px-3 rounded w-full justify-between">
+                    <span>{error}</span>
+                    <button onClick={() => setError(null)} className="font-bold">✕</button>
                 </div>
             )}
 
-            {/* Add/Edit Form */}
+            {/* Add / Edit Form */}
             {showForm && (
-                <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6 space-y-4 animate-fade-in-up">
-                    <h3 className="text-lg font-bold text-slate-900">
-                        {editingId ? 'Edit Branch' : 'Add New Branch'}
-                    </h3>
+                <div className="card p-6 space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
+                        <h3 className="font-semibold text-base text-[var(--ink)]">
+                            {editingId ? 'Edit Branch' : 'Add New Branch'}
+                        </h3>
+                        <button type="button" onClick={handleCancel} className="text-xs text-[var(--muted)] hover:text-[var(--ink)]">
+                            Cancel
+                        </button>
+                    </div>
                     
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="label">Branch Name *</label>
+                            <label className="fld">
+                                Branch name *
                                 <input
                                     type="text"
                                     name="name"
                                     value={formData.name}
                                     onChange={handleInputChange}
-                                    placeholder="Restaurant branch name"
+                                    placeholder="e.g. Main Campus Dining Hall"
                                     required
-                                    className="input bg-white"
                                 />
-                            </div>
+                            </label>
 
-                            <div>
-                                <label className="label">Phone</label>
+                            <label className="fld">
+                                Contact phone
                                 <input
                                     type="tel"
                                     name="phone"
                                     value={formData.phone}
                                     onChange={handleInputChange}
-                                    placeholder="+965-XXXX-XXXX"
-                                    className="input bg-white"
+                                    placeholder="+60 12 345 6789"
                                 />
-                            </div>
+                            </label>
                         </div>
 
-                        <div>
-                            <label className="label">Address *</label>
+                        <label className="fld">
+                            Full street address *
                             <input
                                 type="text"
                                 name="address"
                                 value={formData.address}
                                 onChange={handleInputChange}
-                                placeholder="Full branch address"
+                                placeholder="e.g. Ground Floor, Student Union Complex"
                                 required
-                                className="input bg-white"
                             />
-                        </div>
+                        </label>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="label">Latitude</label>
+                            <label className="fld">
+                                Latitude
                                 <input
                                     type="number"
                                     step="0.000001"
                                     name="latitude"
                                     value={formData.latitude}
                                     onChange={handleInputChange}
-                                    placeholder="29.3759"
-                                    className="input bg-white"
+                                    placeholder="3.1390"
                                 />
-                                <p className="text-xs text-slate-500 font-medium mt-1">For map display</p>
-                            </div>
+                            </label>
 
-                            <div>
-                                <label className="label">Longitude</label>
+                            <label className="fld">
+                                Longitude
                                 <input
                                     type="number"
                                     step="0.000001"
                                     name="longitude"
                                     value={formData.longitude}
                                     onChange={handleInputChange}
-                                    placeholder="47.9774"
-                                    className="input bg-white"
+                                    placeholder="101.6869"
                                 />
-                                <p className="text-xs text-slate-500 font-medium mt-1">For map display</p>
-                            </div>
+                            </label>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 pt-1">
                             <input
                                 type="checkbox"
+                                id="is_active"
                                 name="is_active"
                                 checked={formData.is_active}
                                 onChange={handleInputChange}
-                                className="h-4 w-4 rounded text-orange-500 focus:ring-orange-500"
+                                className="w-4 h-4 accent-[var(--accent)]"
                             />
-                            <label className="text-sm font-semibold text-slate-700">Active</label>
+                            <label htmlFor="is_active" className="text-sm font-medium text-[var(--ink)] cursor-pointer">
+                                Active outlet for customer pickup
+                            </label>
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="flex gap-2.5 pt-3 border-t border-[var(--rule)]">
                             <button
                                 type="submit"
-                                className="btn-base bg-orange-500 text-white hover:bg-orange-600"
+                                className="btn accent"
                             >
-                                {editingId ? 'Update Branch' : 'Add Branch'}
+                                {editingId ? 'Update branch' : 'Save branch'}
                             </button>
                             <button
                                 type="button"
                                 onClick={handleCancel}
-                                className="btn-base border border-slate-200 bg-white text-slate-700 hover:border-amber-500 hover:text-amber-700"
+                                className="btn outline"
                             >
                                 Cancel
                             </button>
@@ -247,57 +255,61 @@ export default function RestaurantManagement() {
                 </div>
             )}
 
-            {/* Branches Table */}
-            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm animate-fade-in-up stagger-1">
-                <table className="w-full text-sm">
-                    <thead className="bg-slate-50 border-b border-slate-100">
+            {/* Outlets Table */}
+            <div className="card p-0 overflow-hidden">
+                <table>
+                    <thead>
                         <tr>
-                            <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Branch Name</th>
-                            <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Address</th>
-                            <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Phone</th>
-                            <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Status</th>
-                            <th className="px-6 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">Actions</th>
+                            <th>Branch Name</th>
+                            <th>Address</th>
+                            <th>Phone</th>
+                            <th>Status</th>
+                            <th style={{ textAlign: 'right' }}>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {branches.length === 0 ? (
                             <tr>
-                                <td colSpan="5" className="px-6 py-16 text-center">
-                                    <div className="flex flex-col items-center justify-center">
-                                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50">
-                                            <span className="text-2xl">🏪</span>
-                                        </div>
-                                        <p className="text-sm font-semibold text-slate-900">No branches found</p>
-                                        <p className="mt-1 text-sm text-slate-500">Add a new restaurant branch to get started.</p>
-                                    </div>
+                                <td colSpan="5" className="text-center text-[var(--muted)] py-12">
+                                    No branches configured. Click "+ Add outlet" to add your first branch.
                                 </td>
                             </tr>
                         ) : (
                             branches.map(branch => (
-                                <tr key={branch.id} className="border-b border-slate-50 transition hover:bg-amber-50/50">
-                                    <td className="px-6 py-4 font-bold text-slate-900">📍 {branch.name}</td>
-                                    <td className="px-6 py-4 text-slate-600 text-sm max-w-xs truncate">{branch.address}</td>
-                                    <td className="px-6 py-4 text-slate-600 font-medium">{branch.phone || '—'}</td>
-                                    <td className="px-6 py-4">
-                                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                                            branch.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                                        }`}>
+                                <tr key={branch.id}>
+                                    <td className="font-semibold text-[var(--ink)]">
+                                        {branch.name}
+                                    </td>
+                                    <td className="text-xs text-[var(--muted)] max-w-xs truncate">
+                                        {branch.address}
+                                    </td>
+                                    <td className="text-xs text-[var(--muted)]">
+                                        {branch.phone || '—'}
+                                    </td>
+                                    <td>
+                                        <span className={`tag ${branch.is_active ? 't2' : 'tl'}`}>
                                             {branch.is_active ? 'Active' : 'Inactive'}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 text-center space-x-2">
-                                        <button
-                                            onClick={() => handleEdit(branch)}
-                                            className="btn-base px-3 py-1.5 text-xs border border-slate-200 bg-white text-slate-700 hover:border-amber-500 hover:text-amber-700"
-                                        >
-                                            Edit
-                                        </button>
-                                        <button
-                                            onClick={() => handleDelete(branch.id)}
-                                            className="btn-base px-3 py-1.5 text-xs border border-red-200 bg-white text-red-600 hover:bg-red-50"
-                                        >
-                                            Delete
-                                        </button>
+                                    <td style={{ textAlign: 'right' }}>
+                                        <div className="inline-flex gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleEdit(branch)}
+                                                className="btn outline text-xs"
+                                                style={{ height: '32px', padding: '0 12px' }}
+                                            >
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDelete(branch.id)}
+                                                className="btn outline text-xs text-red-600 hover:text-red-700"
+                                                style={{ height: '32px', padding: '0 12px' }}
+                                            >
+                                                Delete
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             ))

@@ -1,76 +1,86 @@
 import { useState } from 'react';
 import axios from 'axios';
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+
 export default function InviteAdmin({ onCancel }) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
 
     const handleInvite = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setError('');
         try {
-            const token = localStorage.getItem('accessToken');
-            await axios.post('http://localhost:5000/api/admin/invite', 
+            const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
+            await axios.post(`${API_BASE}/api/admin/invite`, 
                 { email, password },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
-            alert("New Admin invited successfully!");
             if (onCancel) onCancel(true);
-        } catch (error) {
-            alert(error.response?.data?.message || "Failed to invite admin");
+        } catch (err) {
+            setError(err.response?.data?.message || "Failed to invite admin");
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="w-full max-w-md card-elevated p-8 animate-fade-in-up">
-            <div className="mb-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.35em] text-amber-700">Team Expansion</p>
-                <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-900">Invite Admin</h2>
+        <div className="card p-6 space-y-5">
+            <div>
+                <span className="tag tm mb-2">Team expansion</span>
+                <h2 className="text-xl font-semibold text-[var(--ink)]">Invite administrator</h2>
+                <p className="text-xs text-[var(--muted)] mt-1">Send access credentials to a staff member.</p>
             </div>
 
+            {error && (
+                <div className="tag tl text-xs py-2 px-3 rounded w-full justify-center">
+                    {error}
+                </div>
+            )}
+
             <form onSubmit={handleInvite} className="space-y-4">
-                <div>
-                    <label className="label">New Admin Email</label>
+                <label className="fld mb-0">
+                    Admin email address
                     <input 
                         type="email" 
-                        placeholder="name@example.com" 
+                        placeholder="staff@maleqcuisine.com" 
                         value={email} 
                         onChange={e => setEmail(e.target.value)} 
                         required 
-                        className="input"
                     />
-                </div>
-                <div>
-                    <label className="label">Set Temporary Password</label>
+                </label>
+
+                <label className="fld mb-0">
+                    Set temporary password
                     <input 
                         type="password" 
                         placeholder="Choose password" 
                         value={password} 
                         onChange={e => setPassword(e.target.value)} 
                         required 
-                        className="input"
                     />
-                </div>
-                <div className="flex gap-3 pt-2">
+                </label>
+
+                <div className="flex gap-2.5 pt-2">
+                    <button 
+                        type="submit" 
+                        disabled={loading} 
+                        className="btn accent flex-1"
+                    >
+                        {loading ? 'Sending…' : 'Send invitation'}
+                    </button>
                     {onCancel && (
                         <button 
                             type="button" 
-                            onClick={() => onCancel(false)}
-                            className="btn-base flex-1 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 justify-center"
+                            onClick={() => onCancel(false)} 
+                            className="btn outline"
                         >
                             Cancel
                         </button>
                     )}
-                    <button 
-                        type="submit" 
-                        disabled={loading}
-                        className="btn-base flex-1 bg-orange-500 text-white hover:bg-orange-600 justify-center disabled:opacity-50"
-                    >
-                        {loading ? 'Sending...' : 'Send Invitation'}
-                    </button>
                 </div>
             </form>
         </div>

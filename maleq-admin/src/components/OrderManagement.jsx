@@ -1,15 +1,16 @@
 import ReceiptViewer from './ReceiptViewer';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
+import OrderLine from './OrderLine';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
-const ORDER_STATUS_STYLES = {
-    pending: 'bg-amber-50 text-amber-800 border-amber-200',
-    preparing: 'bg-orange-50 text-[#de4f02] border-orange-200',
-    ready: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    completed: 'bg-slate-100 text-slate-800 border-slate-200',
-    cancelled: 'bg-red-50 text-red-800 border-red-200'
+const STATUS_TAG_CLASS = {
+    pending: 'tag t0',
+    preparing: 'tag t1',
+    ready: 'tag t2',
+    completed: 'tag t3',
+    cancelled: 'tag tl'
 };
 
 function formatTime(value) {
@@ -21,6 +22,12 @@ function formatTime(value) {
     });
 }
 
+function getElapsedMinutes(createdAt) {
+    if (!createdAt) return 0;
+    const diffMs = Date.now() - new Date(createdAt).getTime();
+    return Math.max(0, Math.floor(diffMs / 60000));
+}
+
 export default function OrderManagement() {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -29,7 +36,7 @@ export default function OrderManagement() {
     const [deletingOrderId, setDeletingOrderId] = useState(null);
     const [authFailed, setAuthFailed] = useState(false);
     const [refreshEnabled, setRefreshEnabled] = useState(true);
-    const [viewMode, setViewMode] = useState('kanban'); // 'kanban' (DineSync style) or 'table'
+    const [viewMode, setViewMode] = useState('kanban'); // 'kanban' or 'table'
     const [searchQuery, setSearchQuery] = useState('');
 
     const getAuthToken = () => localStorage.getItem('accessToken') || localStorage.getItem('token');
@@ -136,7 +143,7 @@ export default function OrderManagement() {
         }
     };
 
-    // Filter by search query (order number, customer name, phone)
+    // Filter by search query
     const filteredOrders = orders.filter(o => {
         if (!searchQuery.trim()) return true;
         const query = searchQuery.toLowerCase();
@@ -147,7 +154,6 @@ export default function OrderManagement() {
         );
     });
 
-    // Bucket orders for DineSync Kanban
     const pendingOrders = filteredOrders.filter(o => o.status === 'pending');
     const preparingOrders = filteredOrders.filter(o => o.status === 'preparing');
     const readyOrders = filteredOrders.filter(o => o.status === 'ready');
@@ -158,10 +164,10 @@ export default function OrderManagement() {
             <div className="space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {[1, 2, 3, 4].map(n => (
-                        <div key={n} className="h-24 rounded-3xl skeleton-shimmer" />
+                        <div key={n} className="h-24 card skeleton-shimmer" />
                     ))}
                 </div>
-                <div className="h-72 rounded-3xl skeleton-shimmer" />
+                <div className="h-72 card skeleton-shimmer" />
             </div>
         );
     }
@@ -169,8 +175,8 @@ export default function OrderManagement() {
     return (
         <div className="space-y-6">
             
-            {/* Top Operational Bar (DineSync POS Header) */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+            {/* Top Operational Bar */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--rule)]">
                 
                 {/* Search in Queue */}
                 <div className="relative flex-1 max-w-md">
@@ -179,75 +185,64 @@ export default function OrderManagement() {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search ticket #, customer name, or phone..."
-                        className="input pl-10 text-xs py-2.5 rounded-2xl bg-slate-50 border-slate-200"
+                        className="input text-xs"
                     />
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                    </div>
                 </div>
 
-                {/* Controls: Kanban vs Table & Live Refresh */}
+                {/* Controls: View Switcher & Live Refresh */}
                 <div className="flex items-center gap-2">
-                    {/* View Switcher */}
-                    <div className="flex items-center p-1 rounded-2xl bg-slate-100 border border-slate-200 text-xs font-bold">
+                    <div className="flex items-center p-0.5 rounded-lg border border-[var(--rule)] bg-white text-xs">
                         <button
                             type="button"
                             onClick={() => setViewMode('kanban')}
-                            className={`px-3 py-1.5 rounded-xl transition-all ${
+                            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                                 viewMode === 'kanban' 
-                                    ? 'bg-white text-slate-900 shadow-sm' 
-                                    : 'text-slate-500 hover:text-slate-900'
+                                    ? 'bg-[var(--ink)] text-white' 
+                                    : 'muted hover:text-[var(--ink)]'
                             }`}
                         >
-                            📋 Kanban Board
+                            Kitchen columns
                         </button>
                         <button
                             type="button"
                             onClick={() => setViewMode('table')}
-                            className={`px-3 py-1.5 rounded-xl transition-all ${
+                            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                                 viewMode === 'table' 
-                                    ? 'bg-white text-slate-900 shadow-sm' 
-                                    : 'text-slate-500 hover:text-slate-900'
+                                    ? 'bg-[var(--ink)] text-white' 
+                                    : 'muted hover:text-[var(--ink)]'
                             }`}
                         >
-                            📊 Table View
+                            Table list
                         </button>
                     </div>
 
                     <button
                         onClick={loadOrders}
-                        className="btn-base btn-secondary text-xs py-2 px-3.5 rounded-xl font-bold flex items-center gap-1.5"
+                        className="btn outline sm"
                     >
-                        <span>↻ Sync</span>
+                        ↻ Refresh
                     </button>
                 </div>
             </div>
 
             {error && (
-                <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                <div className="card p-3 border border-[var(--late)] bg-[#FCE4E1] text-[var(--late)] text-xs">
                     {error}
                 </div>
             )}
 
-            {/* DINESYNC KANBAN BOARD VIEW */}
+            {/* KITCHEN COLUMNS VIEW (from reference.html) */}
             {viewMode === 'kanban' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-start">
+                <div className="kcols">
                     
-                    {/* Column 1: Incoming Orders (Pending) */}
-                    <div className="space-y-3 bg-slate-50/70 p-4 rounded-3xl border border-slate-200">
-                        <div className="flex items-center justify-between px-1">
-                            <div className="flex items-center gap-2">
-                                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-                                <h4 className="font-display font-bold text-sm text-slate-900">Incoming Orders</h4>
-                            </div>
-                            <span className="text-xs font-black bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full tabular-num">
-                                {pendingOrders.length}
-                            </span>
-                        </div>
+                    {/* Column 1: New / Pending */}
+                    <div className="kcol">
+                        <h2>
+                            <span>New</span>
+                            <span className="muted">{pendingOrders.length}</span>
+                        </h2>
 
-                        <div className="space-y-3 max-h-[calc(100vh-22rem)] overflow-y-auto pr-1 no-scrollbar">
+                        <div className="space-y-3">
                             {pendingOrders.map(order => (
                                 <OrderTicketCard 
                                     key={order.id} 
@@ -260,26 +255,19 @@ export default function OrderManagement() {
                                 />
                             ))}
                             {pendingOrders.length === 0 && (
-                                <div className="p-6 text-center text-xs text-slate-400 font-medium border border-dashed border-slate-200 rounded-2xl">
-                                    No incoming tickets
-                                </div>
+                                <p className="muted text-xs p-4 text-center">Nothing here. New orders appear in this column.</p>
                             )}
                         </div>
                     </div>
 
-                    {/* Column 2: Kitchen Preparing */}
-                    <div className="space-y-3 bg-slate-50/70 p-4 rounded-3xl border border-slate-200">
-                        <div className="flex items-center justify-between px-1">
-                            <div className="flex items-center gap-2">
-                                <span className="w-2.5 h-2.5 rounded-full bg-[#de4f02] animate-pulse" />
-                                <h4 className="font-display font-bold text-sm text-slate-900">Wok Cooking</h4>
-                            </div>
-                            <span className="text-xs font-black bg-orange-100 text-[#de4f02] px-2.5 py-0.5 rounded-full tabular-num">
-                                {preparingOrders.length}
-                            </span>
-                        </div>
+                    {/* Column 2: Cooking / Preparing */}
+                    <div className="kcol">
+                        <h2>
+                            <span>Cooking</span>
+                            <span className="muted">{preparingOrders.length}</span>
+                        </h2>
 
-                        <div className="space-y-3 max-h-[calc(100vh-22rem)] overflow-y-auto pr-1 no-scrollbar">
+                        <div className="space-y-3">
                             {preparingOrders.map(order => (
                                 <OrderTicketCard 
                                     key={order.id} 
@@ -292,26 +280,19 @@ export default function OrderManagement() {
                                 />
                             ))}
                             {preparingOrders.length === 0 && (
-                                <div className="p-6 text-center text-xs text-slate-400 font-medium border border-dashed border-slate-200 rounded-2xl">
-                                    Kitchen is clear
-                                </div>
+                                <p className="muted text-xs p-4 text-center">Kitchen station is clear.</p>
                             )}
                         </div>
                     </div>
 
-                    {/* Column 3: Ready for Pickup / Delivery */}
-                    <div className="space-y-3 bg-slate-50/70 p-4 rounded-3xl border border-slate-200">
-                        <div className="flex items-center justify-between px-1">
-                            <div className="flex items-center gap-2">
-                                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                                <h4 className="font-display font-bold text-sm text-slate-900">Ready for Customer</h4>
-                            </div>
-                            <span className="text-xs font-black bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-full tabular-num">
-                                {readyOrders.length}
-                            </span>
-                        </div>
+                    {/* Column 3: Ready for Customer / Dispatch */}
+                    <div className="kcol">
+                        <h2>
+                            <span>Ready</span>
+                            <span className="muted">{readyOrders.length}</span>
+                        </h2>
 
-                        <div className="space-y-3 max-h-[calc(100vh-22rem)] overflow-y-auto pr-1 no-scrollbar">
+                        <div className="space-y-3">
                             {readyOrders.map(order => (
                                 <OrderTicketCard 
                                     key={order.id} 
@@ -324,27 +305,20 @@ export default function OrderManagement() {
                                 />
                             ))}
                             {readyOrders.length === 0 && (
-                                <div className="p-6 text-center text-xs text-slate-400 font-medium border border-dashed border-slate-200 rounded-2xl">
-                                    No orders awaiting dispatch
-                                </div>
+                                <p className="muted text-xs p-4 text-center">No orders awaiting pickup.</p>
                             )}
                         </div>
                     </div>
 
-                    {/* Column 4: Completed */}
-                    <div className="space-y-3 bg-slate-50/70 p-4 rounded-3xl border border-slate-200">
-                        <div className="flex items-center justify-between px-1">
-                            <div className="flex items-center gap-2">
-                                <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
-                                <h4 className="font-display font-bold text-sm text-slate-900">Completed</h4>
-                            </div>
-                            <span className="text-xs font-black bg-slate-200 text-slate-800 px-2.5 py-0.5 rounded-full tabular-num">
-                                {completedOrders.length}
-                            </span>
-                        </div>
+                    {/* Column 4: Served / Completed */}
+                    <div className="kcol">
+                        <h2>
+                            <span>Served</span>
+                            <span className="muted">{completedOrders.length}</span>
+                        </h2>
 
-                        <div className="space-y-3 max-h-[calc(100vh-22rem)] overflow-y-auto pr-1 no-scrollbar">
-                            {completedOrders.slice(0, 15).map(order => (
+                        <div className="space-y-3">
+                            {completedOrders.slice(0, 10).map(order => (
                                 <OrderTicketCard 
                                     key={order.id} 
                                     order={order} 
@@ -356,9 +330,7 @@ export default function OrderManagement() {
                                 />
                             ))}
                             {completedOrders.length === 0 && (
-                                <div className="p-6 text-center text-xs text-slate-400 font-medium border border-dashed border-slate-200 rounded-2xl">
-                                    No completed tickets yet
-                                </div>
+                                <p className="muted text-xs p-4 text-center">No completed tickets yet.</p>
                             )}
                         </div>
                     </div>
@@ -366,84 +338,79 @@ export default function OrderManagement() {
                 </div>
             )}
 
-            {/* DINESYNC TABLE VIEW */}
+            {/* TABLE LIST VIEW */}
             {viewMode === 'table' && (
-                <div className="card p-0 rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                <div className="card overflow-hidden">
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
+                        <table>
                             <thead>
-                                <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-                                    <th className="py-3.5 px-4">Ticket</th>
-                                    <th className="py-3.5 px-4">Customer</th>
-                                    <th className="py-3.5 px-4">Fulfillment / Table</th>
-                                    <th className="py-3.5 px-4">Time</th>
-                                    <th className="py-3.5 px-4">Total</th>
-                                    <th className="py-3.5 px-4">Status & Dispatch</th>
-                                    <th className="py-3.5 px-4">Payment</th>
-                                    <th className="py-3.5 px-4 text-right">Delete</th>
+                                <tr>
+                                    <th>Ticket</th>
+                                    <th>Customer</th>
+                                    <th>Fulfillment / Table</th>
+                                    <th>Time</th>
+                                    <th>Total</th>
+                                    <th>Stage & Dispatch</th>
+                                    <th>Payment</th>
+                                    <th style={{ textAlign: 'right' }}>Delete</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 font-medium">
+                            <tbody>
                                 {filteredOrders.map((order) => {
                                     const nextStatus = getNextStatus(order);
                                     const nextLabel = getStatusButtonLabel(order);
 
                                     return (
-                                        <tr key={order.id} className="hover:bg-slate-50/60 transition-colors">
-                                            <td className="py-3.5 px-4 font-black text-slate-900 tabular-num">
+                                        <tr key={order.id}>
+                                            <td className="font-semibold text-[var(--ink)]">
                                                 #{order.order_number}
                                             </td>
-                                            <td className="py-3.5 px-4">
-                                                <p className="font-bold text-slate-900">{order.customer_name}</p>
-                                                <p className="text-[11px] text-slate-400 tabular-num">{order.customer_phone}</p>
+                                            <td>
+                                                <div className="font-medium text-[var(--ink)]">{order.customer_name}</div>
+                                                <div className="muted text-xs">{order.customer_phone}</div>
                                             </td>
-                                            <td className="py-3.5 px-4">
-                                                <span className="font-bold capitalize text-slate-800 block">
+                                            <td>
+                                                <span className="capitalize font-medium block">
                                                     {order.order_type.replace('_', ' ')}
                                                 </span>
                                                 {order.order_type === 'delivery' && (
-                                                    <p className="text-[11px] text-slate-500 truncate max-w-xs" title={order.delivery_address}>
-                                                        📍 {order.delivery_address}
-                                                    </p>
+                                                    <div className="muted text-xs truncate max-w-xs" title={order.delivery_address}>
+                                                        {order.delivery_address}
+                                                    </div>
                                                 )}
                                                 {order.order_type === 'dine_in' && (
-                                                    <p className="text-[11px] text-slate-500">
-                                                        🪑 {order.table_number ? `Table ${order.table_number}` : 'No table assigned'} ({order.dine_in_pax}pax)
-                                                    </p>
+                                                    <div className="muted text-xs">
+                                                        {order.table_number ? `Table ${order.table_number}` : 'Table unassigned'} ({order.dine_in_pax}pax)
+                                                    </div>
                                                 )}
                                             </td>
-                                            <td className="py-3.5 px-4 text-slate-500 tabular-num">
+                                            <td className="muted text-xs">
                                                 {formatTime(order.created_at)}
                                             </td>
-                                            <td className="py-3.5 px-4 font-black text-slate-900 tabular-num">
+                                            <td className="font-semibold text-[var(--ink)]">
                                                 RM {Number(order.total).toFixed(2)}
                                             </td>
-                                            <td className="py-3.5 px-4">
+                                            <td>
                                                 {nextStatus && nextLabel ? (
                                                     <button
                                                         type="button"
                                                         disabled={savingOrderId === order.id}
                                                         onClick={() => updateStatus(order.id, nextStatus)}
-                                                        className="btn-base text-[11px] py-1.5 px-3 bg-[#de4f02] text-white hover:bg-[#c74300] font-bold rounded-xl shadow-xs transition-transform flex items-center gap-1.5"
+                                                        className="btn accent sm"
                                                     >
-                                                        {savingOrderId === order.id ? (
-                                                            <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                                        ) : (
-                                                            <span>⚡ {nextLabel}</span>
-                                                        )}
+                                                        {savingOrderId === order.id ? 'Saving...' : nextLabel}
                                                     </button>
                                                 ) : (
-                                                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${ORDER_STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-800'}`}>
+                                                    <span className={STATUS_TAG_CLASS[order.status] || 'tag t3'}>
                                                         {order.statusLabel || order.status}
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className="py-3.5 px-4">
+                                            <td>
                                                 <div className="flex flex-col gap-1 items-start">
-                                                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                                                        order.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
-                                                        order.payment_status === 'failed' ? 'bg-red-50 text-red-800 border border-red-200' :
-                                                        'bg-amber-50 text-amber-800 border border-amber-200'
+                                                    <span className={`tag ${
+                                                        order.payment_status === 'paid' ? 't2' :
+                                                        order.payment_status === 'failed' ? 'tl' : 't1'
                                                     }`}>
                                                         {(order.payment_status || 'Pending').replace('_', ' ')}
                                                     </span>
@@ -452,7 +419,8 @@ export default function OrderManagement() {
                                                             <ReceiptViewer orderId={order.id} />
                                                             <button
                                                                 onClick={() => handleVerifyPayment(order.id)}
-                                                                className="text-[10px] font-bold px-2 py-0.5 bg-emerald-600 text-white rounded hover:bg-emerald-700"
+                                                                className="btn outline sm text-xs"
+                                                                style={{ height: '24px', padding: '0 8px' }}
                                                             >
                                                                 Verify
                                                             </button>
@@ -460,16 +428,15 @@ export default function OrderManagement() {
                                                     )}
                                                 </div>
                                             </td>
-                                            <td className="py-3.5 px-4 text-right">
+                                            <td style={{ textAlign: 'right' }}>
                                                 <button
                                                     disabled={deletingOrderId === order.id}
                                                     onClick={() => handleDeleteOrder(order.id)}
-                                                    className="text-slate-300 hover:text-red-600 p-1 rounded transition-colors"
+                                                    className="btn outline sm text-[var(--late)]"
+                                                    style={{ height: '28px', padding: '0 8px' }}
                                                     title="Delete order"
                                                 >
-                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                    </svg>
+                                                    ✕
                                                 </button>
                                             </td>
                                         </tr>
@@ -485,79 +452,90 @@ export default function OrderManagement() {
     );
 }
 
-// DineSync Order Ticket Card Subcomponent
+// Order Ticket Card (closely matches .card.kt in reference.html)
 function OrderTicketCard({ order, saving, onAdvance, advanceLabel, onDelete, onVerifyPayment }) {
+    const elapsed = getElapsedMinutes(order.created_at);
+    const isLate = elapsed >= 12 && order.status !== 'completed';
+
+    const locationText = order.order_type === 'dine_in'
+        ? (order.table_number ? `Table ${order.table_number}` : 'Dine in')
+        : order.order_type === 'delivery'
+        ? 'Delivery'
+        : 'Pickup';
+
     return (
-        <div className="card p-4 rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all space-y-3">
-            {/* Header: Ticket # & Mode Badge */}
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div>
-                    <span className="font-display font-black text-base text-slate-900 tabular-num">
-                        #{order.order_number}
-                    </span>
-                    <span className="text-[10px] text-slate-400 block tabular-num">
-                        {formatTime(order.created_at)}
-                    </span>
-                </div>
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                    {order.order_type.replace('_', ' ')}
+        <div className="card kt">
+            {/* Header */}
+            <div className="hd">
+                <span>#{order.order_number} · {locationText}</span>
+                <span className={`tag ${isLate ? 'tl' : 't3'}`}>
+                    {elapsed} min
                 </span>
             </div>
 
-            {/* Customer & Location */}
-            <div>
-                <p className="font-bold text-xs text-slate-900 truncate">{order.customer_name}</p>
-                <p className="text-[11px] text-slate-500 tabular-num">{order.customer_phone}</p>
-                {order.order_type === 'delivery' && order.delivery_address && (
-                    <p className="text-[10px] text-slate-500 truncate mt-1 bg-slate-50 p-1.5 rounded-lg border border-slate-100" title={order.delivery_address}>
-                        📍 {order.delivery_address}
-                    </p>
-                )}
-                {order.order_type === 'dine_in' && (
-                    <p className="text-[10px] text-slate-600 mt-1 font-semibold">
-                        🪑 {order.table_number ? `Table ${order.table_number}` : 'No table assigned'} ({order.dine_in_pax}pax)
-                    </p>
-                )}
+            {/* Customer Details */}
+            <div className="text-xs muted mt-1">
+                <span className="text-[var(--ink)] font-medium">{order.customer_name}</span>
+                {order.customer_phone ? ` · ${order.customer_phone}` : ''}
             </div>
 
-            {/* Price & Payment */}
-            <div className="flex items-center justify-between pt-1 text-xs">
-                <span className="font-bold text-slate-500">Total:</span>
-                <span className="font-black text-slate-900 tabular-num">
-                    RM {Number(order.total).toFixed(2)}
+            {/* Items List */}
+            <ul>
+                {(order.items || []).map((it, idx) => (
+                    <li key={idx} className="text-sm">
+                        <b>{it.quantity}×</b>
+                        <span className="flex-1 min-w-0 truncate">{it.name}</span>
+                        {it.remarks && <small className="tag tm ml-1 truncate max-w-[100px]">{it.remarks}</small>}
+                    </li>
+                ))}
+            </ul>
+
+            {/* 4-Stop Order Progress Line */}
+            <div className="my-2">
+                <OrderLine status={order.status} />
+            </div>
+
+            {/* Total & Payment Status */}
+            <div className="flex items-center justify-between text-xs muted pt-2 border-t border-[#F0EDE8]">
+                <span>Total: <b className="text-[var(--ink)]">RM {Number(order.total).toFixed(2)}</b></span>
+                <span className={`tag ${order.payment_status === 'paid' ? 't2' : 't1'}`}>
+                    {order.payment_status || 'Unpaid'}
                 </span>
             </div>
 
-            {/* Actions */}
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                {onAdvance && advanceLabel ? (
+            {/* Receipt Verification if pending */}
+            {order.payment_method === 'qr_code' && order.payment_status === 'pending_verification' && (
+                <div className="mt-2 pt-2 border-t border-[#F0EDE8] flex items-center justify-between">
+                    <ReceiptViewer orderId={order.id} />
                     <button
-                        type="button"
-                        disabled={saving}
-                        onClick={onAdvance}
-                        className="btn-base text-[11px] py-1.5 px-3 bg-[#de4f02] text-white hover:bg-[#c74300] font-bold rounded-xl shadow-xs transition-transform flex-1 flex items-center justify-center gap-1"
+                        onClick={onVerifyPayment}
+                        className="btn outline sm text-xs"
                     >
-                        {saving ? (
-                            <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        ) : (
-                            <span>⚡ {advanceLabel}</span>
-                        )}
+                        Verify payment
                     </button>
-                ) : (
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                        {order.statusLabel || order.status}
-                    </span>
-                )}
+                </div>
+            )}
 
+            {/* Advance Action Button */}
+            {onAdvance && advanceLabel ? (
+                <button
+                    type="button"
+                    disabled={saving}
+                    onClick={onAdvance}
+                    className="btn accent w-full mt-3"
+                >
+                    {saving ? 'Updating...' : advanceLabel}
+                </button>
+            ) : null}
+
+            {/* Delete button */}
+            <div className="pt-2 text-right">
                 <button
                     type="button"
                     onClick={onDelete}
-                    className="text-slate-300 hover:text-red-600 p-1.5 rounded-lg transition-colors"
-                    title="Delete ticket"
+                    className="text-xs muted hover:text-[var(--late)] transition-colors"
                 >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
+                    Remove ticket
                 </button>
             </div>
         </div>

@@ -59,7 +59,7 @@ export default function Checkout() {
             return false;
         }
         if (cart.length === 0) {
-            setError('Your food tray is empty. Please add dishes before checkout.');
+            setError('Your order is empty. Please add dishes before checkout.');
             return false;
         }
         if (orderType === 'delivery' && !deliveryAddress.trim()) {
@@ -170,81 +170,74 @@ export default function Checkout() {
     return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
-            {/* Main Form (Left 7 Cols) */}
+            {/* Form Column (Left 7 Cols) */}
             <div className="lg:col-span-7 space-y-6">
                 
                 {error && (
-                    <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-3 animate-fade-in-up">
-                        <svg className="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                        </svg>
+                    <div className="card p-4 border border-[var(--late)] bg-[#FCE4E1] text-[var(--late)] text-sm flex items-start gap-3">
                         <div>
-                            <p className="font-bold text-red-800">Please check your details</p>
-                            <p className="mt-0.5 text-xs text-red-700">{error}</p>
+                            <p className="font-semibold">Please check your details</p>
+                            <p className="mt-0.5 text-xs">{error}</p>
                         </div>
                     </div>
                 )}
 
                 {/* Section 1: Customer Contact Details */}
-                <div className="card p-6 rounded-3xl border border-slate-200 space-y-4">
-                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                        <span className="w-6 h-6 rounded-full bg-orange-100 text-[#de4f02] flex items-center justify-center text-xs font-bold">1</span>
-                        <h3 className="font-display text-lg font-black text-slate-900">Your Contact Details</h3>
+                <div className="card p-6 space-y-4">
+                    <div className="flex items-center gap-2 border-b border-[var(--rule)] pb-3">
+                        <span className="tag tm font-bold">1</span>
+                        <h3 style={{ fontSize: '18px' }}>Your contact details</h3>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className="label" htmlFor="checkout-name">Recipient Name *</label>
+                        <div className="fld mb-0">
+                            <label className="label" htmlFor="checkout-name">Recipient name *</label>
                             <input
                                 id="checkout-name"
                                 type="text"
                                 value={customerInfo.name}
                                 onChange={(e) => handleInputChange('name', e.target.value)}
                                 placeholder="Your full name"
-                                className="input"
                                 required
                             />
                         </div>
 
-                        <div>
-                            <label className="label" htmlFor="checkout-phone">Mobile Phone (WhatsApp) *</label>
+                        <div className="fld mb-0">
+                            <label className="label" htmlFor="checkout-phone">Mobile phone (WhatsApp) *</label>
                             <input
                                 id="checkout-phone"
                                 type="tel"
                                 value={customerInfo.phone}
                                 onChange={(e) => handleInputChange('phone', e.target.value)}
                                 placeholder="e.g. 012-3456789"
-                                className="input"
                                 required
                             />
                         </div>
                     </div>
 
-                    <div>
-                        <label className="label" htmlFor="checkout-email">Email (Optional - for receipt copy)</label>
+                    <div className="fld mb-0">
+                        <label className="label" htmlFor="checkout-email">Email (optional – for receipt copy)</label>
                         <input
                             id="checkout-email"
                             type="email"
                             value={customerInfo.email}
                             onChange={(e) => handleInputChange('email', e.target.value)}
-                            placeholder="you@university.edu.my"
-                            className="input"
+                            placeholder="you@example.com"
                         />
                     </div>
 
                     {orderType === 'delivery' && (
-                        <div>
-                            <label className="label" htmlFor="checkout-address">Delivery Address & Hostel / Room Number *</label>
+                        <div className="fld mb-0">
+                            <label className="label" htmlFor="checkout-address">Delivery address & room / faculty details *</label>
                             <textarea
                                 id="checkout-address"
                                 value={deliveryAddress}
                                 onChange={(e) => setDeliveryAddress(e.target.value)}
                                 placeholder="E.g. Kolej Kediaman Tuanku Canselor, Block C Room 302, Universiti Malaya"
-                                className="input resize-none h-24"
                                 rows="3"
                                 required
                             />
-                            <p className="text-[11px] text-slate-400 mt-1 font-medium">
+                            <p className="text-xs muted mt-1">
                                 Include building name, room/unit number, and lobby meetup instructions.
                             </p>
                         </div>
@@ -252,27 +245,27 @@ export default function Checkout() {
                 </div>
 
                 {/* Section 2: Payment Method */}
-                <div className="card p-6 rounded-3xl border border-slate-200 space-y-4">
-                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                        <span className="w-6 h-6 rounded-full bg-orange-100 text-[#de4f02] flex items-center justify-center text-xs font-bold">2</span>
-                        <h3 className="font-display text-lg font-black text-slate-900">Payment Method</h3>
+                <div className="card p-6 space-y-4">
+                    <div className="flex items-center gap-2 border-b border-[var(--rule)] pb-3">
+                        <span className="tag tm font-bold">2</span>
+                        <h3 style={{ fontSize: '18px' }}>Payment method</h3>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button
                             type="button"
                             onClick={() => setPaymentMethod('gateway')}
-                            className={`p-4 rounded-2xl border-2 text-left flex flex-col justify-between transition-all ${
+                            className={`card p-4 text-left transition-all ${
                                 paymentMethod === 'gateway'
-                                    ? 'border-[#de4f02] bg-orange-50/50 shadow-sm'
-                                    : 'border-slate-200 bg-white hover:border-slate-300'
+                                    ? 'border-[var(--accent)] shadow-sm'
+                                    : 'hover:border-[#bdb5a9]'
                             }`}
                         >
                             <div className="flex items-center justify-between mb-2">
-                                <span className="font-bold text-sm text-slate-900">FPX Online Banking</span>
-                                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-100 text-[#de4f02]">Instant</span>
+                                <span className="font-semibold text-sm text-[var(--ink)]">FPX Online Banking</span>
+                                <span className="tag tm">Instant</span>
                             </div>
-                            <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                            <p className="text-xs muted">
                                 Pay securely with Maybank2u, CIMB Clicks, Bank Islam, RHB, and all Malaysian banks via Billplz.
                             </p>
                         </button>
@@ -280,46 +273,46 @@ export default function Checkout() {
                         <button
                             type="button"
                             onClick={() => setPaymentMethod('qr_code')}
-                            className={`p-4 rounded-2xl border-2 text-left flex flex-col justify-between transition-all ${
+                            className={`card p-4 text-left transition-all ${
                                 paymentMethod === 'qr_code'
-                                    ? 'border-[#de4f02] bg-orange-50/50 shadow-sm'
-                                    : 'border-slate-200 bg-white hover:border-slate-300'
+                                    ? 'border-[var(--accent)] shadow-sm'
+                                    : 'hover:border-[#bdb5a9]'
                             }`}
                         >
                             <div className="flex items-center justify-between mb-2">
-                                <span className="font-bold text-sm text-slate-900">DuitNow QR Pay</span>
-                                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Manual</span>
+                                <span className="font-semibold text-sm text-[var(--ink)]">DuitNow QR Pay</span>
+                                <span className="tag t3">Manual</span>
                             </div>
-                            <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                            <p className="text-xs muted">
                                 Scan our DuitNow QR with Touch 'n Go eWallet, MAE, or GrabPay, then upload transfer slip.
                             </p>
                         </button>
                     </div>
 
                     {paymentMethod === 'qr_code' && (
-                        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 space-y-4 animate-fade-in-up">
-                            <p className="text-xs font-semibold text-amber-900 text-center">
+                        <div className="card p-5 bg-[var(--ground)] space-y-4">
+                            <p className="text-xs muted text-center">
                                 Scan the kitchen QR code below, complete your transfer, and attach your transaction screenshot.
                             </p>
                             {qrCodeUrl ? (
                                 <img 
                                     src={`${API_BASE}${qrCodeUrl}`} 
                                     alt="Payment QR Code" 
-                                    className="w-44 h-auto mx-auto border border-white rounded-2xl shadow-sm" 
+                                    className="w-44 h-auto mx-auto border border-[var(--rule)] rounded-lg shadow-sm" 
                                 />
                             ) : (
-                                <div className="w-44 h-44 bg-amber-100 mx-auto rounded-2xl flex items-center justify-center text-xs text-amber-800 text-center p-4 font-bold">
+                                <div className="w-44 h-44 bg-white mx-auto rounded-lg border border-[var(--rule)] flex items-center justify-center text-xs muted text-center p-4">
                                     QR Code loaded from kitchen settings
                                 </div>
                             )}
-                            <div>
-                                <label className="label text-amber-900" htmlFor="receipt-upload">Upload Transfer Screenshot *</label>
+                            <div className="fld mb-0">
+                                <label className="label" htmlFor="receipt-upload">Upload transfer screenshot *</label>
                                 <input 
                                     id="receipt-upload"
                                     type="file" 
                                     accept="image/*" 
                                     onChange={(e) => setReceiptImage(e.target.files[0])} 
-                                    className="input bg-white border-amber-200" 
+                                    className="input bg-white" 
                                     required
                                 />
                             </div>
@@ -327,8 +320,8 @@ export default function Checkout() {
                     )}
 
                     {paymentMethod === 'gateway' && (
-                        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 font-medium flex items-center gap-3">
-                            <span className="text-xl">🔒</span>
+                        <div className="card p-3 bg-[var(--ground)] text-xs muted flex items-center gap-3">
+                            <span>🔒</span>
                             <span>You will be routed to the official Billplz FPX gateway to securely choose your preferred bank.</span>
                         </div>
                     )}
@@ -340,24 +333,17 @@ export default function Checkout() {
                         type="button"
                         onClick={handleSubmitOrder}
                         disabled={submitting}
-                        className="btn-base btn-primary w-full py-4 text-base font-bold rounded-2xl shadow-lg"
+                        className="btn accent lg w-full"
                     >
-                        {submitting ? (
-                            <span className="flex items-center gap-2">
-                                <div className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                Processing Order...
-                            </span>
-                        ) : (
-                            <span>Place & Pay Order →</span>
-                        )}
+                        {submitting ? 'Processing order...' : 'Place order'}
                     </button>
                 </div>
 
             </div>
 
-            {/* Cart & Fulfillment Summary (Right 5 Cols) */}
+            {/* Cart & Summary Column (Right 5 Cols) */}
             <div className="lg:col-span-5">
-                <div className="sticky top-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+                <div className="card p-6 sticky top-20">
                     <Cart />
                 </div>
             </div>

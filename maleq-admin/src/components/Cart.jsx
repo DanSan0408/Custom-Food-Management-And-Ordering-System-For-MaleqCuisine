@@ -1,4 +1,4 @@
-import { useContext, useId } from 'react';
+import { useContext } from 'react';
 import { OrderContext } from '../context/orderContextValue';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
@@ -10,13 +10,12 @@ const getCartImageUrl = (path) => {
 };
 
 const orderTypeLabels = {
-    delivery: 'Delivery',
-    pickup: 'Pickup',
+    delivery: 'Campus Delivery',
+    pickup: 'Counter Pickup',
     dine_in: 'Dine in'
 };
 
 export default function Cart({ onProceedToCheckout }) {
-    const headingId = `current-order-heading-${useId()}`;
     const {
         cart,
         removeFromCart,
@@ -28,16 +27,17 @@ export default function Cart({ onProceedToCheckout }) {
     } = useContext(OrderContext);
 
     const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const subtotal = calculateSubtotal();
+    const tax = subtotal * 0.06;
+    const total = subtotal + tax;
 
     if (cart.length === 0) {
         return (
-            <div className="grid min-h-48 place-content-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-5 py-8 text-center">
-                <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-white text-xl shadow-sm" aria-hidden="true">
-                    🛍️
-                </div>
-                <h4 className="font-display text-base font-bold text-slate-900">Your order is empty</h4>
-                <p className="mx-auto mt-1 max-w-52 text-xs leading-5 text-slate-500">
-                    Add a dish from the menu and it will appear here.
+            <div className="card p-6 text-center">
+                <div className="text-3xl mb-2">🛍️</div>
+                <h4 className="font-semibold text-[var(--ink)]">Your order is empty</h4>
+                <p className="muted text-xs mt-1">
+                    Add dishes from the menu to build your order.
                 </p>
             </div>
         );
@@ -52,95 +52,105 @@ export default function Cart({ onProceedToCheckout }) {
     };
 
     return (
-        <section className="flex min-h-0 flex-col gap-4" aria-labelledby={headingId}>
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between border-b border-[var(--rule)] pb-3">
                 <div>
-                    <h3 id={headingId} className="font-display text-lg font-bold tracking-tight text-slate-900">Current order</h3>
-                    <p className="mt-0.5 text-xs text-slate-500">{itemCount} {itemCount === 1 ? 'item' : 'items'}</p>
+                    <h3 style={{ fontSize: '16px' }}>Order summary</h3>
+                    <div className="muted text-xs">{itemCount} {itemCount === 1 ? 'item' : 'items'}</div>
                 </div>
-                <span className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-orange-900">
+                <span className="tag tm font-medium">
                     {orderTypeLabels[orderType] || 'Order'}
                 </span>
             </div>
 
-            <ul className="max-h-[min(46vh,420px)] space-y-3 overflow-y-auto pr-1" aria-label="Items in your order">
+            {/* Line items list */}
+            <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
                 {cart.map((item) => (
-                    <li key={item.cartItemId} className="flex gap-3 border-b border-slate-100 pb-3 last:border-b-0">
-                        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                    <div key={item.cartItemId} className="lrow border-b border-[#F0EDE8] pb-3 last:border-b-0">
+                        <div className="img" style={{ width: '48px', height: '48px', flex: 'none' }}>
                             {item.image_url ? (
-                                <img src={getCartImageUrl(item.image_url)} alt="" className="h-full w-full object-cover" loading="lazy" />
+                                <img src={getCartImageUrl(item.image_url)} alt="" loading="lazy" />
                             ) : (
-                                <div className="grid h-full w-full place-items-center text-lg" aria-hidden="true">🍛</div>
+                                <div>🍛</div>
                             )}
                         </div>
-                        <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                    <h4 className="line-clamp-2 text-xs font-semibold leading-4 text-slate-900" title={item.name}>{item.name}</h4>
-                                    <p className="mt-1 text-[11px] text-slate-500 tabular-num">RM {parseFloat(item.price).toFixed(2)} each</p>
-                                </div>
+
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-1">
+                                <b style={{ color: 'var(--ink)', fontSize: '13px' }} className="truncate">
+                                    {item.name}
+                                </b>
                                 <button
                                     type="button"
                                     onClick={() => removeFromCart(item.cartItemId)}
-                                    className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-red-700"
-                                    aria-label={`Remove ${item.name} from order`}
+                                    className="text-[var(--muted)] hover:text-[var(--late)] text-xs ml-1"
+                                    aria-label={`Remove ${item.name}`}
                                 >
-                                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                    </svg>
+                                    ✕
                                 </button>
                             </div>
+                            <div className="muted text-xs">
+                                RM {parseFloat(item.price).toFixed(2)}
+                            </div>
                             {item.remarks && (
-                                <p className="mt-1 line-clamp-2 rounded-md bg-amber-50 px-2 py-1 text-[10px] leading-4 text-amber-900" title={item.remarks}>
+                                <div className="text-[11px] text-[var(--cook)] mt-0.5 line-clamp-1">
                                     Note: {item.remarks}
-                                </p>
+                                </div>
                             )}
-                            <div className="mt-2 flex items-center justify-between gap-2">
-                                <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white">
+                            <div className="mt-2">
+                                <div className="stepper" style={{ transform: 'scale(0.85)', transformOrigin: 'left' }}>
                                     <button
                                         type="button"
-                                        onClick={() => updateCartQuantity(item.cartItemId, item.quantity - 1)}
-                                        className="grid h-7 w-7 place-items-center rounded-l-lg text-slate-700 transition-colors hover:bg-slate-100 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-orange-700"
-                                        aria-label={`Decrease ${item.name} quantity`}
+                                        onClick={() => {
+                                            if (item.quantity <= 1) {
+                                                removeFromCart(item.cartItemId);
+                                            } else {
+                                                updateCartQuantity(item.cartItemId, item.quantity - 1);
+                                            }
+                                        }}
+                                        aria-label="Decrease quantity"
                                     >
                                         −
                                     </button>
-                                    <span className="w-7 text-center text-xs font-semibold text-slate-900 tabular-num" aria-live="polite">{item.quantity}</span>
+                                    <b>{item.quantity}</b>
                                     <button
                                         type="button"
                                         onClick={() => updateCartQuantity(item.cartItemId, item.quantity + 1)}
-                                        className="grid h-7 w-7 place-items-center rounded-r-lg text-slate-700 transition-colors hover:bg-slate-100 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-orange-700"
-                                        aria-label={`Increase ${item.name} quantity`}
+                                        aria-label="Increase quantity"
                                     >
                                         +
                                     </button>
                                 </div>
-                                <span className="text-xs font-bold text-slate-900 tabular-num">RM {(item.price * item.quantity).toFixed(2)}</span>
                             </div>
                         </div>
-                    </li>
+                    </div>
                 ))}
-            </ul>
+            </div>
 
-            <div className="mt-auto border-t border-dashed border-slate-300 pt-3">
-                <div className="flex items-center justify-between text-xs text-slate-500">
+            {/* Price breakdown */}
+            <div className="sum pt-2 border-t border-[var(--rule)]">
+                <div>
                     <span>Subtotal</span>
-                    <span className="font-medium text-slate-700 tabular-num">RM {calculateSubtotal()}</span>
+                    <span>RM {subtotal.toFixed(2)}</span>
                 </div>
-                <div className="mt-2 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-3 text-sm">
-                    <span className="font-semibold text-slate-900">Total</span>
-                    <span className="font-bold text-slate-900 tabular-num">RM {calculateTotal()}</span>
+                <div>
+                    <span>Service tax 6%</span>
+                    <span>RM {tax.toFixed(2)}</span>
+                </div>
+                <div className="tot">
+                    <span>Total</span>
+                    <span>RM {total.toFixed(2)}</span>
                 </div>
             </div>
 
+            {/* Action button */}
             <button
                 type="button"
                 onClick={handleCheckout}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 text-sm font-semibold text-white transition-[background-color,transform,box-shadow] duration-150 hover:bg-orange-800 hover:shadow-md active:scale-[.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 motion-reduce:transition-none"
+                className="btn accent lg w-full"
             >
-                <span>Continue to payment</span>
-                <span aria-hidden="true">→</span>
+                Proceed to checkout
             </button>
-        </section>
+        </div>
     );
 }

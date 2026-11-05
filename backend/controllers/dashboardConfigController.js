@@ -370,8 +370,18 @@ exports.updateCompanyStory = async (req, res) => {
 };
 
 // Text and presentation settings are an allowlisted JSON object; defaults live in the frontend.
-const landingTextFields = new Set(['heroEyebrow', 'heroTitle', 'heroAccent', 'heroDescription', 'heroOrderButton', 'heroMenuButton', 'heroRibbon', 'heroScroll', 'orderEyebrow', 'orderTitle', 'orderAccent', 'orderDescription', 'deliveryTitle', 'deliveryDescription', 'pickupTitle', 'pickupDescription', 'dineInTitle', 'dineInDescription', 'menuEyebrow', 'menuTitle', 'menuAccent', 'menuDescription', 'menuButton', 'menuAll', 'menuOrderButton', 'storyEyebrow', 'storyButton', 'footerTagline', 'footerStory', 'footerTrack', 'footerOrder']);
-const landingBooleanFields = new Set(['showOrderSection', 'showMenuSection', 'showStorySection', 'autoplay']);
+const landingTextFields = new Set([
+    'heroEyebrow', 'heroTitle', 'heroAccent', 'heroDescription', 'heroOrderButton', 'heroMenuButton', 'heroRibbon', 'heroScroll',
+    'orderEyebrow', 'orderTitle', 'orderAccent', 'orderDescription', 'deliveryTitle', 'deliveryDescription', 'pickupTitle', 'pickupDescription', 'dineInTitle', 'dineInDescription',
+    'menuEyebrow', 'menuTitle', 'menuAccent', 'menuDescription', 'menuButton', 'menuAll', 'menuOrderButton',
+    'storyEyebrow', 'storyButton', 'footerTagline', 'footerStory', 'footerTrack', 'footerOrder',
+    'announcementText', 'heroDishName', 'heroDishPrice', 'heroDishDesc',
+    'stripItem1Title', 'stripItem1Sub', 'stripItem2Title', 'stripItem2Sub', 'stripItem3Title', 'stripItem3Sub'
+]);
+const landingBooleanFields = new Set([
+    'showOrderSection', 'showMenuSection', 'showStorySection', 'autoplay',
+    'showAnnouncement', 'showHero', 'showStrip', 'showMealPlanner', 'showReservation', 'showVisit'
+]);
 exports.updateLandingContent = async (req, res) => {
     const content = req.body;
     if (!content || typeof content !== 'object' || Array.isArray(content)) return res.status(400).json({ message: 'Invalid landing content' });

@@ -50,59 +50,58 @@ export default function PosTableManager({ onSelectTable }) {
     };
 
     return (
-        <div className="space-y-6 animate-fade-in-up">
+        <div className="space-y-6">
             
-            {/* Top Stats Strip */}
+            {/* Top Stats Strip matching .kpis / .card.kpi */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="bg-white p-4 rounded-2xl border border-slate-200">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Tables</p>
-                    <p className="text-2xl font-black text-slate-900 mt-1 tabular-num">{stats.total}</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Campus Dining Hall</p>
+                <div className="card kpi">
+                    <small>Total tables</small>
+                    <b>{stats.total}</b>
+                    <span className="muted text-xs">Dining floor</span>
                 </div>
-                <div className="bg-white p-4 rounded-2xl border border-amber-200 bg-amber-50/30">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Occupied</p>
-                    <p className="text-2xl font-black text-amber-800 mt-1 tabular-num">{stats.occupied}</p>
-                    <p className="text-[11px] text-amber-600 mt-0.5">{Math.round((stats.occupied / stats.total) * 100)}% Capacity In Use</p>
+                <div className="card kpi">
+                    <small>Occupied</small>
+                    <b>{stats.occupied}</b>
+                    <span className="text-xs text-[var(--accent)] font-medium">
+                        {Math.round((stats.occupied / stats.total) * 100)}% active
+                    </span>
                 </div>
-                <div className="bg-white p-4 rounded-2xl border border-emerald-200 bg-emerald-50/30">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Available</p>
-                    <p className="text-2xl font-black text-emerald-800 mt-1 tabular-num">{stats.available}</p>
-                    <p className="text-[11px] text-emerald-600 mt-0.5">Ready to Seat</p>
+                <div className="card kpi">
+                    <small>Available</small>
+                    <b>{stats.available}</b>
+                    <span className="up text-xs font-medium">Ready to seat</span>
                 </div>
-                <div className="bg-white p-4 rounded-2xl border border-indigo-200 bg-indigo-50/30">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Reserved / Clean</p>
-                    <p className="text-2xl font-black text-indigo-800 mt-1 tabular-num">{stats.reserved + stats.cleaning}</p>
-                    <p className="text-[11px] text-indigo-600 mt-0.5">Upcoming Bookings</p>
+                <div className="card kpi">
+                    <small>Reserved / Cleaning</small>
+                    <b>{stats.reserved + stats.cleaning}</b>
+                    <span className="muted text-xs">Upcoming or turn</span>
                 </div>
             </div>
 
-            {/* Zone Filter Tabs */}
-            <div className="flex items-center justify-between flex-wrap gap-4 pb-2 border-b border-slate-200">
+            {/* Zone Filter Chips */}
+            <div className="flex items-center justify-between flex-wrap gap-4 pb-2 border-b border-[var(--rule)]">
                 <div className="flex items-center gap-2">
                     {zones.map(zone => (
                         <button
                             key={zone}
+                            type="button"
                             onClick={() => setActiveZone(zone)}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                                activeZone === zone
-                                    ? 'bg-[#de4f02] text-white shadow-sm'
-                                    : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'
-                            }`}
+                            className={`chip ${activeZone === zone ? 'on' : ''}`}
                         >
                             {zone}
                         </button>
                     ))}
                 </div>
 
-                <div className="flex items-center gap-3 text-xs font-medium text-slate-500">
+                <div className="flex items-center gap-3 text-xs text-[var(--muted)]">
                     <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Available
+                        <span className="w-2.5 h-2.5 rounded-full bg-[var(--ready)]" /> Available
                     </span>
                     <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Occupied
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#7A5300]" /> Occupied
                     </span>
                     <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> Reserved
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#2F5D9E]" /> Reserved
                     </span>
                 </div>
             </div>
@@ -114,86 +113,86 @@ export default function PosTableManager({ onSelectTable }) {
                     const isAvailable = table.status === 'available';
                     const isReserved = table.status === 'reserved';
 
+                    const tagClass = isAvailable ? 't2' : (isOccupied ? 't1' : (isReserved ? 't0' : 't3'));
+
                     return (
                         <div
                             key={table.id}
-                            className={`p-4 rounded-2xl border transition-all flex flex-col justify-between space-y-3 bg-white shadow-xs ${
-                                isOccupied ? 'border-amber-300 ring-2 ring-amber-100' :
-                                isAvailable ? 'border-slate-200 hover:border-emerald-400 hover:shadow-md' :
-                                isReserved ? 'border-indigo-200 bg-indigo-50/20' :
-                                'border-slate-200 bg-slate-50'
+                            className={`card p-4 flex flex-col justify-between space-y-3 transition-colors ${
+                                isOccupied ? 'border-[#C24100]/40' : (isAvailable ? 'hover:border-[var(--accent)]' : '')
                             }`}
                         >
                             <div className="flex items-start justify-between">
                                 <div>
                                     <div className="flex items-center gap-2">
-                                        <h4 className="font-display font-black text-xl text-slate-900">
+                                        <h4 className="font-semibold text-lg text-[var(--ink)]">
                                             {table.id}
                                         </h4>
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                                        <span className="text-xs text-[var(--muted)]">
                                             {table.capacity} Pax
                                         </span>
                                     </div>
-                                    <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                                    <p className="text-xs text-[var(--muted)] mt-0.5">
                                         {table.zone}
                                     </p>
                                 </div>
 
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                                    isOccupied ? 'bg-amber-100 text-amber-800' :
-                                    isAvailable ? 'bg-emerald-100 text-emerald-800' :
-                                    isReserved ? 'bg-indigo-100 text-indigo-800' :
-                                    'bg-slate-200 text-slate-700'
-                                }`}>
+                                <span className={`tag ${tagClass} capitalize`}>
                                     {table.status}
                                 </span>
                             </div>
 
                             {/* Status context */}
-                            <div className="py-2 px-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                            <div className="py-2 px-3 rounded-lg bg-[var(--ground)] text-xs border border-[var(--rule)]">
                                 {isOccupied ? (
                                     <div className="space-y-1">
-                                        <div className="flex justify-between font-bold text-slate-800">
+                                        <div className="flex justify-between font-medium text-[var(--ink)]">
                                             <span>{table.ticket}</span>
-                                            <span className="text-emerald-700">{table.total}</span>
+                                            <span className="text-[var(--accent)]">{table.total}</span>
                                         </div>
-                                        <div className="flex justify-between text-slate-500 text-[11px]">
+                                        <div className="flex justify-between text-[var(--muted)] text-[11px]">
                                             <span>{table.pax} Guests</span>
                                             <span>{table.time}</span>
                                         </div>
                                     </div>
                                 ) : isReserved ? (
-                                    <div className="text-slate-600 text-[11px]">
-                                        <p className="font-bold">Booking at {table.time}</p>
-                                        <p className="text-slate-400">{table.pax} Guests • Confirmed</p>
+                                    <div className="text-[var(--muted)] text-[11px]">
+                                        <p className="font-medium text-[var(--ink)]">Booking at {table.time}</p>
+                                        <p>{table.pax} Guests · Confirmed</p>
                                     </div>
                                 ) : (
-                                    <p className="text-emerald-700 font-bold text-[11px]">
+                                    <p className="text-[var(--ready)] font-medium text-[11px]">
                                         Ready for guest walk-in
                                     </p>
                                 )}
                             </div>
 
                             {/* Actions */}
-                            <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
+                            <div className="flex items-center gap-2 pt-1 border-t border-[var(--rule)]">
                                 {isAvailable ? (
                                     <button
+                                        type="button"
                                         onClick={() => onSelectTable && onSelectTable(table.id)}
-                                        className="w-full py-2 rounded-xl bg-[#de4f02] hover:bg-[#c74300] text-white text-xs font-bold transition-colors shadow-2xs"
+                                        className="btn accent w-full text-xs"
+                                        style={{ height: '36px' }}
                                     >
-                                        + Open in POS
+                                        Open in POS
                                     </button>
                                 ) : isOccupied ? (
                                     <div className="w-full flex items-center gap-2">
                                         <button
+                                            type="button"
                                             onClick={() => onSelectTable && onSelectTable(table.id)}
-                                            className="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors"
+                                            className="btn outline flex-1 text-xs"
+                                            style={{ height: '36px' }}
                                         >
                                             View Bill
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={() => toggleStatus(table.id, 'available')}
-                                            className="py-1.5 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors"
+                                            className="btn outline text-xs"
+                                            style={{ height: '36px' }}
                                             title="Mark as Cleared & Available"
                                         >
                                             Clear
@@ -201,8 +200,10 @@ export default function PosTableManager({ onSelectTable }) {
                                     </div>
                                 ) : (
                                     <button
+                                        type="button"
                                         onClick={() => toggleStatus(table.id, 'available')}
-                                        className="w-full py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                                        className="btn outline w-full text-xs"
+                                        style={{ height: '36px' }}
                                     >
                                         Set Available
                                     </button>
