@@ -55,8 +55,8 @@ function TabIcon({ id }) {
         case 'designer':
             return (
                 <svg className="ic" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="3" />
-                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" />
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
                 </svg>
             );
         case 'preview':
@@ -96,6 +96,8 @@ export default function AdminDashboard() {
     const [coAdmins, setCoAdmins] = useState([]);
     const [activeTab, setActiveTab] = useState('pos');
     const [editingSection, setEditingSection] = useState(null);
+    const [selectedTableForPos, setSelectedTableForPos] = useState(null);
+    const [sidebarExpanded, setSidebarExpanded] = useState(true);
     const [showInviteForm, setShowInviteForm] = useState(false);
     const [activeOrdersCount, setActiveOrdersCount] = useState(0);
     const navigate = useNavigate();
@@ -121,19 +123,22 @@ export default function AdminDashboard() {
             }
             if (ordersRes.status === 'fulfilled') {
                 const pendingOrders = (ordersRes.value.data.orders || []).filter(
-                    o => o.status === 'pending' || o.status === 'preparing'
+                    (o) => o.status === 'pending' || o.status === 'preparing'
                 );
                 setActiveOrdersCount(pendingOrders.length);
             }
         } catch (error) {
-            console.error("Dashboard error:", error);
+            console.error('Dashboard error:', error);
             localStorage.clear();
             navigate('/login');
         }
     }, [navigate]);
 
     useEffect(() => {
-        fetchDashboardData();
+        const init = async () => {
+            await fetchDashboardData();
+        };
+        init();
     }, [fetchDashboardData]);
 
     const handleLogout = () => {
@@ -142,117 +147,168 @@ export default function AdminDashboard() {
     };
 
     const tabs = [
-        { id: 'pos', label: 'Point of sale', desc: 'Counter register and live order slip' },
-        { id: 'orders', label: 'Kitchen display', count: activeOrdersCount, desc: 'Real-time kitchen display columns' },
-        { id: 'tables', label: 'Floor & tables', desc: 'Dine-in tables and occupancy' },
-        { id: 'menu', label: 'Menu studio', desc: 'Dishes, pricing, sections & availability' },
-        { id: 'payment', label: 'Payment audit', desc: 'DuitNow QR receipt verification' },
-        { id: 'sessions', label: 'Delivery sessions', desc: 'Daily delivery templates & capacities' },
+        { id: 'pos', label: 'POS Menu', desc: 'Counter register and live order ticket' },
+        { id: 'orders', label: 'Kitchen Orders', count: activeOrdersCount, desc: 'Real-time kitchen preparation board' },
+        { id: 'tables', label: 'Table Services', desc: 'Dine-in tables and floor occupancy' },
+        { id: 'menu', label: 'Menu Studio', desc: 'Dishes, pricing, sections & availability' },
+        { id: 'payment', label: 'Payments', desc: 'DuitNow QR receipt verification' },
+        { id: 'sessions', label: 'Delivery Slots', desc: 'Daily delivery templates & capacities' },
         { id: 'restaurants', label: 'Outlets', desc: 'Campus branches & outlet settings' },
-        { id: 'preview', label: 'Storefront', desc: 'Live customer ordering preview' },
-        { id: 'designer', label: 'Landing editor', desc: 'Promotions, banner slides & story' },
+        { id: 'preview', label: 'Storefront', desc: 'Live customer website preview' },
+        { id: 'designer', label: 'Page Editor', desc: 'Edit home page & story content' },
         { id: 'team', label: 'Team', desc: 'Kitchen administrators directory' }
     ];
 
-    const currentTabInfo = tabs.find(tab => tab.id === activeTab);
+    const currentTabInfo = tabs.find((tab) => tab.id === activeTab);
 
     return (
-        <div className="app bg-[var(--ground)] min-h-screen text-[var(--text)]">
-            
-            {/* LEFT RAIL (from reference.html) */}
-            <aside className="rail">
-                {/* Brand Logo */}
-                <Link to="/customer/dashboard" className="logo" style={{ textDecoration: 'none' }} title="Maleq Cuisine">
-                    <i>
-                        <svg className="ic" style={{ fill: 'currentColor', stroke: 'none' }} viewBox="0 0 24 24">
+        <div className="min-h-screen bg-[var(--ground)] text-[var(--text)] flex">
+            {/* LEFT NAVIGATION SIDEBAR (inspired by reference image, clean minimal burnt orange) */}
+            <aside
+                className={`bg-white border-r border-[var(--rule)] flex flex-col shrink-0 transition-all duration-200 ${
+                    sidebarExpanded ? 'w-[224px]' : 'w-[72px]'
+                }`}
+            >
+                {/* Brand Lockup */}
+                <div className="h-16 px-4 flex items-center gap-3 border-b border-[var(--rule)]">
+                    <Link
+                        to="/customer/dashboard"
+                        className="w-9 h-9 rounded-xl bg-[var(--accent)] text-white flex items-center justify-center shrink-0 shadow-xs"
+                        title="Maleq Cuisine Home"
+                    >
+                        <svg className="w-5 h-5" style={{ fill: 'currentColor' }} viewBox="0 0 24 24">
                             <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" />
                         </svg>
-                    </i>
-                </Link>
+                    </Link>
+                    {sidebarExpanded && (
+                        <div className="min-w-0">
+                            <div className="text-sm font-semibold text-[var(--ink)] tracking-tight truncate">
+                                MALEQ POS
+                            </div>
+                            <div className="text-[11px] text-[var(--muted)] truncate">Kitchen & Counter</div>
+                        </div>
+                    )}
+                </div>
 
-                {/* Rail Navigation Buttons */}
-                <div className="flex flex-col gap-1 w-full px-2">
-                    {tabs.map(tab => {
+                {/* Nav List */}
+                <nav className="flex-1 overflow-y-auto p-2.5 space-y-1" aria-label="Admin navigation">
+                    {tabs.map((tab) => {
                         const isActive = activeTab === tab.id;
                         return (
                             <button
                                 key={tab.id}
+                                type="button"
                                 onClick={() => setActiveTab(tab.id)}
-                                className={`w-11 h-11 rounded-lg mx-auto relative flex items-center justify-center transition-colors ${
-                                    isActive
-                                        ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-bold'
-                                        : 'text-[var(--muted)] hover:bg-[#f4f1ec] hover:text-[var(--ink)]'
-                                }`}
-                                aria-label={tab.label}
                                 title={tab.label}
+                                aria-label={tab.label}
+                                aria-current={isActive ? 'page' : undefined}
+                                className={`w-full h-10 rounded-xl px-3 flex items-center gap-3 text-xs font-medium transition-colors relative ${
+                                    isActive
+                                        ? 'bg-[var(--accent)] text-white font-semibold shadow-xs'
+                                        : 'text-[var(--muted)] hover:bg-[var(--ground)] hover:text-[var(--ink)]'
+                                } ${sidebarExpanded ? 'justify-start' : 'justify-center px-0'}`}
                             >
-                                <TabIcon id={tab.id} />
+                                <span className="shrink-0">
+                                    <TabIcon id={tab.id} />
+                                </span>
+                                {sidebarExpanded && <span className="truncate flex-1 text-left">{tab.label}</span>}
                                 {tab.count > 0 && (
-                                    <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[var(--accent)]" />
+                                    <span
+                                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums ${
+                                            isActive
+                                                ? 'bg-white text-[var(--accent)]'
+                                                : 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                                        } ${!sidebarExpanded ? 'absolute top-1 right-1 px-1 py-0' : ''}`}
+                                    >
+                                        {tab.count}
+                                    </span>
                                 )}
                             </button>
                         );
                     })}
-                </div>
+                </nav>
 
-                {/* Sign Out at bottom */}
-                <div className="mt-auto pb-4">
+                {/* Staff Shift Badge & Sign Out */}
+                <div className="p-2.5 border-t border-[var(--rule)] space-y-1.5">
+                    {sidebarExpanded && (
+                        <div className="px-2.5 py-2 rounded-xl bg-[var(--ground)] flex items-center gap-2.5">
+                            <span className="w-7 h-7 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-[11px] font-bold flex items-center justify-center shrink-0">
+                                MC
+                            </span>
+                            <div className="min-w-0 flex-1">
+                                <div className="text-xs font-semibold text-[var(--ink)] truncate">Staff Register</div>
+                                <div className="text-[11px] text-[var(--ready)] font-medium">● Active Shift</div>
+                            </div>
+                        </div>
+                    )}
                     <button
+                        type="button"
                         onClick={handleLogout}
-                        className="w-11 h-11 rounded-lg flex items-center justify-center text-[var(--muted)] hover:bg-[#FCE4E1] hover:text-[var(--late)] transition-colors"
+                        className={`w-full h-10 rounded-xl px-3 flex items-center gap-3 text-xs font-medium text-[var(--muted)] hover:bg-[#FCE4E1] hover:text-[var(--late)] transition-colors ${
+                            sidebarExpanded ? 'justify-start' : 'justify-center px-0'
+                        }`}
                         title="Sign Out"
                         aria-label="Sign Out"
                     >
-                        <svg className="ic" viewBox="0 0 24 24">
+                        <svg className="ic shrink-0" viewBox="0 0 24 24">
                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
                         </svg>
+                        {sidebarExpanded && <span>Logout</span>}
                     </button>
                 </div>
             </aside>
 
-            {/* MAIN APP CONTAINER */}
-            <div className="main flex flex-col h-screen overflow-hidden">
-                
-                {/* TOP BAR */}
-                <div className="top shrink-0 border-b border-[var(--rule)] pb-4">
-                    <div>
-                        <h1>{currentTabInfo?.label || 'Overview'}</h1>
-                        <p className="muted text-xs mt-0.5">{currentTabInfo?.desc}</p>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        <Link
-                            to="/customer/dashboard"
-                            target="_blank"
-                            className="btn outline sm"
+            {/* MAIN WORKSPACE */}
+            <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
+                {/* TOP HEADER BAR */}
+                <header className="h-16 px-5 bg-white border-b border-[var(--rule)] flex items-center justify-between gap-4 shrink-0">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <button
+                            type="button"
+                            onClick={() => setSidebarExpanded((v) => !v)}
+                            aria-label="Toggle sidebar"
+                            className="w-9 h-9 rounded-lg border border-[var(--rule)] hover:bg-[var(--ground)] text-[var(--ink)] flex items-center justify-center shrink-0 transition-colors"
                         >
-                            <span>Open store ↗</span>
-                        </Link>
-
-                        <div className="flex items-center gap-2 pl-3 border-l border-[var(--rule)]">
-                            <span className="tag t2">● Active shift</span>
-                            <span className="text-xs font-semibold text-[var(--ink)]">Staff register</span>
+                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                                <path d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <div className="min-w-0">
+                            <h1 className="text-base sm:text-lg font-semibold text-[var(--ink)] truncate">
+                                {currentTabInfo?.label || 'Overview'}
+                            </h1>
+                            <p className="text-xs text-[var(--muted)] truncate hidden sm:block">
+                                {currentTabInfo?.desc}
+                            </p>
                         </div>
                     </div>
-                </div>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                        <Link to="/customer/story" target="_blank" className="btn outline sm hidden sm:inline-flex">
+                            Story page ↗
+                        </Link>
+                        <Link to="/customer/dashboard" target="_blank" className="btn outline sm">
+                            Open store ↗
+                        </Link>
+                    </div>
+                </header>
 
                 {/* CONTENT AREA */}
-                <div className="flex-1 overflow-y-auto pt-4">
-                    {/* View 1: POS Terminal */}
+                <div className="flex-1 overflow-y-auto p-5">
                     {activeTab === 'pos' && (
-                        <div className="h-full">
-                            <PosTerminal onOrderPlaced={fetchDashboardData} />
-                        </div>
+                        <PosTerminal
+                            initialTable={selectedTableForPos}
+                            onOrderPlaced={fetchDashboardData}
+                            onOpenKitchen={() => setActiveTab('orders')}
+                        />
                     )}
 
-                    {/* View 2: Live Kitchen Queue */}
                     {activeTab === 'orders' && (
                         <div className="max-w-6xl pb-12">
                             <OrderManagement />
                         </div>
                     )}
 
-                    {/* View 3: Tables & Floor Map */}
                     {activeTab === 'tables' && (
                         <div className="max-w-6xl pb-12 space-y-6">
                             <div className="flex items-center justify-between pb-3 border-b border-[var(--rule)]">
@@ -260,91 +316,87 @@ export default function AdminDashboard() {
                                     <h2 style={{ fontSize: '20px' }}>Floor plan & seating</h2>
                                     <p className="muted text-xs">Monitor table reservations and guest occupancy.</p>
                                 </div>
-                                <button
-                                    onClick={() => setActiveTab('pos')}
-                                    className="btn accent sm"
-                                >
+                                <button onClick={() => setActiveTab('pos')} className="btn accent sm">
                                     + Open POS register
                                 </button>
                             </div>
-                            <PosTableManager onSelectTable={() => setActiveTab('pos')} />
+                            <PosTableManager
+                                onSelectTable={(tableId) => {
+                                    setSelectedTableForPos(tableId);
+                                    setActiveTab('pos');
+                                }}
+                            />
                         </div>
                     )}
 
-                    {/* View 4: Menu Studio */}
                     {activeTab === 'menu' && (
                         <div className="max-w-6xl pb-12">
                             <MenuManagement />
                         </div>
                     )}
 
-                    {/* View 5: Payment Audit */}
                     {activeTab === 'payment' && (
                         <div className="max-w-6xl pb-12">
                             <PaymentManagement />
                         </div>
                     )}
 
-                    {/* View 6: Delivery Sessions */}
                     {activeTab === 'sessions' && (
                         <div className="max-w-6xl pb-12">
                             <SessionManagement />
                         </div>
                     )}
 
-                    {/* View 7: Branches */}
                     {activeTab === 'restaurants' && (
                         <div className="max-w-6xl pb-12">
                             <RestaurantManagement />
                         </div>
                     )}
 
-                    {/* View 8: Storefront Preview */}
                     {activeTab === 'preview' && (
                         <div className="max-w-6xl pb-12 space-y-4">
                             <div className="card p-3 bg-white flex items-center justify-between text-xs muted">
                                 <span>Viewing live customer storefront layout. Changes reflect immediately.</span>
-                                <button 
-                                    onClick={() => { setActiveTab('designer'); setEditingSection('slideshow'); }}
+                                <button
+                                    onClick={() => {
+                                        setActiveTab('designer');
+                                        setEditingSection('hero');
+                                    }}
                                     className="btn outline sm text-xs"
                                 >
-                                    Edit in Designer
+                                    Edit in Page Editor
                                 </button>
                             </div>
                             <div className="card overflow-hidden bg-white">
-                                <DashboardSections 
+                                <DashboardSections
                                     editable={true}
-                                    onEditSlideshow={() => {
+                                    onSelectSection={(sec) => {
                                         setActiveTab('designer');
-                                        setEditingSection('slideshow');
-                                    }}
-                                    onEditStory={() => {
-                                        setActiveTab('designer');
-                                        setEditingSection('story');
+                                        setEditingSection(sec);
                                     }}
                                 />
                             </div>
                         </div>
                     )}
 
-                    {/* View 9: Dashboard Designer (Storefront Studio) */}
                     {activeTab === 'designer' && (
                         <div className="max-w-7xl pb-12">
-                            <DashboardDesigner 
-                                key={editingSection || 'hero'} 
-                                initialTab={editingSection || 'hero'} 
+                            <DashboardDesigner
+                                key={editingSection || 'hero'}
+                                initialTab={editingSection || 'hero'}
                             />
                         </div>
                     )}
 
-                    {/* View 10: Team Directory */}
                     {activeTab === 'team' && (
                         <div className="max-w-5xl pb-12 space-y-6">
                             {showInviteForm ? (
-                                <InviteAdmin onCancel={(success) => {
-                                    setShowInviteForm(false);
-                                    if (success) fetchDashboardData();
-                                }} />
+                                <InviteAdmin
+                                    onCancel={(success) => {
+                                        setShowInviteForm(false);
+                                        if (success) fetchDashboardData();
+                                    }}
+                                />
                             ) : (
                                 <>
                                     <div className="flex justify-between items-center pb-3 border-b border-[var(--rule)]">
@@ -352,15 +404,11 @@ export default function AdminDashboard() {
                                             <h2 style={{ fontSize: '20px' }}>Kitchen team directory</h2>
                                             <p className="muted text-xs">Manage administrators and staff members</p>
                                         </div>
-                                        <button
-                                            onClick={() => setShowInviteForm(true)}
-                                            className="btn accent sm"
-                                        >
+                                        <button onClick={() => setShowInviteForm(true)} className="btn accent sm">
                                             + Invite admin
                                         </button>
                                     </div>
 
-                                    {/* KPI cards */}
                                     <div className="kpis">
                                         <div className="kpi">
                                             <small>Staff count</small>
@@ -379,7 +427,6 @@ export default function AdminDashboard() {
                                         </div>
                                     </div>
 
-                                    {/* Admins Table */}
                                     <div className="card overflow-hidden">
                                         <table>
                                             <thead>
@@ -394,7 +441,9 @@ export default function AdminDashboard() {
                                                     <tr key={admin.id}>
                                                         <td className="font-semibold text-[var(--ink)]">#{admin.id}</td>
                                                         <td className="font-medium text-[var(--ink)]">{admin.email}</td>
-                                                        <td className="muted text-xs">{new Date(admin.created_at).toLocaleDateString()}</td>
+                                                        <td className="muted text-xs">
+                                                            {new Date(admin.created_at).toLocaleDateString()}
+                                                        </td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -405,7 +454,6 @@ export default function AdminDashboard() {
                         </div>
                     )}
                 </div>
-
             </div>
         </div>
     );

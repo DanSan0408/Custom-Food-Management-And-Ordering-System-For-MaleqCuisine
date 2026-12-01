@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useRef, useState, useContext } from 'react';
+import { useState, useEffect, useRef, useContext, useCallback } from 'react';
 import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
 import { OrderContext } from '../context/orderContextValue';
 import { landingDefaults } from '../config/landingDefaults';
+import MalaysianCoastArt from './MalaysianCoastArt';
+import food1 from '../assets/food1.jpg';
+import food2 from '../assets/food2.jpeg';
+import food3 from '../assets/food3.jpeg';
+import food4 from '../assets/food4.jpeg';
+import food5 from '../assets/food5.jpeg';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
@@ -18,18 +24,100 @@ const LEGACY_HERO_COPY = new Set([
 ]);
 
 const resolveHeroCopy = (value, fallback) => {
-  const normalized = String(value || '').trim().toLowerCase().replace(/\p{P}/gu, ' ').replace(/\s+/g, ' ');
+  const normalized = String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\p{P}/gu, ' ')
+    .replace(/\s+/g, ' ');
   return normalized && !LEGACY_HERO_COPY.has(normalized) ? value : fallback;
 };
 
 const getImageUrl = (path) => {
   if (!path) return '';
-  if (path.startsWith('http')) return path;
+  if (path.startsWith('http') || path.startsWith('data:') || path.startsWith('blob:')) return path;
   if (path.startsWith('/uploads/')) return `${API_BASE}${path}`;
   return path;
 };
 
-// Procedural SVG Top-Down Plate Illustrations matching reference.html
+const FALLBACK_DISHES = [
+  {
+    id: 1,
+    name: 'Nasi Lemak Ayam Berempah',
+    category: 'Signature & Rice',
+    price: 18.9,
+    description: 'Crispy spiced chicken, slow-simmered sambal, toasted peanuts, and fragrant pandan coconut rice.',
+    image_url: food1
+  },
+  {
+    id: 2,
+    name: 'Nasi Ayam Bakar Madu',
+    category: 'Signature & Rice',
+    price: 14.5,
+    description: 'Char-grilled chicken thigh glazed with wild honey and lemongrass aromatics.',
+    image_url: food2
+  },
+  {
+    id: 3,
+    name: 'Mee Goreng Mamak Special',
+    category: 'Noodles & Soups',
+    price: 9.9,
+    description: 'Wok-charred yellow noodles tossed with house sambal, bean curd, and fresh calamansi.',
+    image_url: food3
+  },
+  {
+    id: 4,
+    name: 'Kuey Teow Goreng Kerang',
+    category: 'Noodles & Soups',
+    price: 10.5,
+    description: 'Flat rice noodles seared at high heat with garlic chives, bean sprouts, and dark soy.',
+    image_url: food4
+  },
+  {
+    id: 5,
+    name: 'Nasi Lemak Sambal Sotong',
+    category: 'Signature & Rice',
+    price: 15.9,
+    description: 'Tender squid braised in caramelized chili paste over warm steamed coconut rice.',
+    image_url: food5
+  },
+  {
+    id: 6,
+    name: 'Teh Tarik Kaw Pandan',
+    category: 'Drinks & Beverages',
+    price: 4.5,
+    description: 'Pulled Ceylon milk tea finished with fresh pandan leaf infusion.',
+    image_url: food4
+  }
+];
+
+const CRAFT_MOMENTS = [
+  {
+    id: 'market',
+    time: '06:00',
+    title: 'Morning Market Selection',
+    detail: 'Fresh lemongrass, galangal, pandan leaves, and kampung chicken arrive before dawn for the day’s prep.',
+    metric: '100% Fresh Daily',
+    photo: food1
+  },
+  {
+    id: 'sambal',
+    time: '08:30',
+    title: 'Slow-Simmered Sambal',
+    detail: 'Dried chilies, shallots, and belacan are stone-ground and simmered gently for three hours until deep amber.',
+    metric: '3-Hour Simmer',
+    photo: food5
+  },
+  {
+    id: 'wok',
+    time: '11:30',
+    title: 'Cooked to Order',
+    detail: 'Every plate hits the wok or grill only when you order—crispy edges, warm rice, and adjustable spice.',
+    metric: 'Custom Spice Level',
+    photo: food3
+  }
+];
+
+// Procedural SVG Top-Down Plate Illustrations
 function PlateArt({ kind = 'rice', id = 1, className = 'w-full h-full' }) {
   const rnd = (seed) => {
     let a = (seed * 9301 + 49297) % 233280;
@@ -41,7 +129,6 @@ function PlateArt({ kind = 'rice', id = 1, className = 'w-full h-full' }) {
 
   const r = rnd(id * 17 + 7);
   const R = (min, max) => min + (max - min) * r();
-
   const elements = [];
 
   const addDots = (colors, count, radius, size) => {
@@ -147,7 +234,6 @@ function PlateArt({ kind = 'rice', id = 1, className = 'w-full h-full' }) {
       <path key="straw" d="M44 38L80 84" stroke="#C24100" strokeWidth="3" strokeLinecap="round" />
     );
   } else {
-    // Rice / Nasi Lemak
     addDots(['#F1DDA7', '#E9C77A', '#F8EDCB'], 80, 28, 3.2);
     addDots(['#5E8C3A', '#E0705A', '#A63700'], 12, 26, 2.2);
     elements.push(
@@ -175,18 +261,104 @@ function PlateArt({ kind = 'rice', id = 1, className = 'w-full h-full' }) {
   );
 }
 
-// 1. Editorial Hero matching reference.html .hero with mouse parallax
-function EditorialHero({
-  content,
-  editable,
-  onSelectSection,
-  onQuickAdd
-}) {
+// Progressive-enhancement Scroll Reveal Wrapper (keeps content visible when unsupported or reduced motion)
+function RevealSection({ children, className = '' }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const supportsCssScroll =
+      typeof CSS !== 'undefined' &&
+      CSS.supports('(animation-timeline: view()) and (animation-range: entry)');
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (supportsCssScroll || prefersReduced || !ref.current || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+
+    const rect = ref.current.getBoundingClientRect();
+    if (rect.top > window.innerHeight * 0.95) {
+      setVisible(false);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.disconnect();
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`scroll-reveal reveal-observe ${visible ? 'is-visible' : 'is-pending'} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+// 1. Editorial Hero with Interactive 3-Plate Stage Spotlight
+function EditorialHero({ content, editable, onSelectSection, onQuickAdd }) {
   const heroRef = useRef(null);
   const [platesTransform, setPlatesTransform] = useState({ pa: '', pb: '', pc: '' });
+  const [activePlateIndex, setActivePlateIndex] = useState(1);
+
+  const title = resolveHeroCopy(content.heroTitle, 'A table for the whole family.');
+  const description = resolveHeroCopy(
+    content.heroDescription,
+    "Fresh dishes cooked to order, slow-cooked sambals, and a kids' menu they will actually eat. Open every day until 10pm."
+  );
+
+  const spotlightPlates = [
+    {
+      id: 997,
+      kind: 'noodle',
+      cls: 'a',
+      name: 'Mee Goreng Mamak Special',
+      price: '9.90',
+      note: 'Wok-charred · Mild to Spicy',
+      tag: 'Wok Favourite'
+    },
+    {
+      id: 999,
+      kind: 'rice',
+      cls: 'b',
+      name: content.heroDishName || 'Nasi Lemak Ayam Berempah',
+      price: content.heroDishPrice || '18.90',
+      note: content.heroDishDesc || 'Crispy spiced chicken & slow-simmered sambal',
+      tag: 'Most ordered tonight'
+    },
+    {
+      id: 998,
+      kind: 'wonton',
+      cls: 'c',
+      name: 'Keropok & Crispy Wontons',
+      price: '7.50',
+      note: 'Golden crunch · House chili dip',
+      tag: 'Table Starter'
+    }
+  ];
+
+  const activeDish = spotlightPlates[activePlateIndex] || spotlightPlates[1];
 
   const handleMouseMove = (e) => {
-    if (!heroRef.current) return;
+    if (
+      !heroRef.current ||
+      (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+      return;
+    }
     const rect = heroRef.current.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
@@ -194,17 +366,9 @@ function EditorialHero({
     setPlatesTransform({
       pa: `translate(${(-x * 14).toFixed(1)}px, ${(-y * 14).toFixed(1)}px)`,
       pb: `translate(${(-x * 26).toFixed(1)}px, ${(-y * 26).toFixed(1)}px)`,
-      pc: `translate(${(-x * 38).toFixed(1)}px, ${(-y * 38).toFixed(1)}px)`
+      pc: `translate(${(-x * 36).toFixed(1)}px, ${(-y * 36).toFixed(1)}px)`
     });
   };
-
-  const title = resolveHeroCopy(content.heroTitle, 'A table for the whole family.');
-  const description = resolveHeroCopy(
-    content.heroDescription,
-    "Fresh dishes cooked to order, slow-cooked sambals, and a kids' menu they will actually eat. Open every day until 10pm."
-  );
-  const dishName = content.heroDishName || 'Nasi Lemak Ayam Berempah';
-  const dishPrice = content.heroDishPrice || '18.90';
 
   return (
     <header
@@ -218,55 +382,98 @@ function EditorialHero({
       <div className="z-10">
         <h1 id="hTitle">{title}</h1>
         <p id="hSub">{description}</p>
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-          <a className="btn accent lg" href="#reserve">
+        <div className="flex flex-wrap items-center gap-3">
+          <a className="btn accent lg" href="#reserve" onClick={(e) => editable && e.preventDefault()}>
             {content.heroOrderButton || 'Reserve a table'}
           </a>
-          <a className="btn ghost-w lg" href="#discover-menu">
+          <a className="btn ghost-w lg" href="#discover-menu" onClick={(e) => editable && e.preventDefault()}>
             {content.heroMenuButton || 'View menu'}
           </a>
+          <Link
+            to="/customer/story"
+            className="text-sm font-medium text-[#E8DFD4] hover:text-white underline underline-offset-4 px-2 transition-colors"
+            onClick={(e) => editable && e.preventDefault()}
+          >
+            Read our story →
+          </Link>
+        </div>
+
+        {/* Interactive Plate Selector Pills */}
+        <div className="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center gap-2">
+          <span className="text-xs text-[#9E958B] mr-1">Tap a plate:</span>
+          {spotlightPlates.map((pl, idx) => (
+            <button
+              key={pl.id}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActivePlateIndex(idx);
+              }}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                activePlateIndex === idx
+                  ? 'bg-[var(--accent)] text-white shadow-sm'
+                  : 'bg-white/10 text-[#E6DFD5] hover:bg-white/20'
+              }`}
+            >
+              {pl.name}
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="stage">
-        <div className="pl a" id="pa" style={{ transform: platesTransform.pa }}>
-          <PlateArt kind="noodle" id={2} />
-        </div>
-        <div className="pl b" id="pb" style={{ transform: platesTransform.pb }}>
-          <PlateArt kind="rice" id={4} />
-        </div>
-        <div className="pl c" id="pc" style={{ transform: platesTransform.pc }}>
-          <PlateArt kind="wonton" id={1} />
-        </div>
+        {spotlightPlates.map((pl, idx) => {
+          const tKey = pl.cls === 'a' ? 'pa' : pl.cls === 'b' ? 'pb' : 'pc';
+          const isActive = activePlateIndex === idx;
+          return (
+            <button
+              key={pl.id}
+              type="button"
+              aria-label={`Spotlight ${pl.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActivePlateIndex(idx);
+              }}
+              className={`pl ${pl.cls} ${isActive ? 'is-active' : ''}`}
+              style={{
+                transform: `${platesTransform[tKey] || ''} ${isActive ? 'scale(1.06)' : 'scale(0.96)'}`,
+                background: 'transparent',
+                border: 0,
+                padding: 0
+              }}
+            >
+              <PlateArt kind={pl.kind} id={idx + 2} />
+            </button>
+          );
+        })}
 
-        {/* Floating Quick Add Card */}
-        <div className="float">
-          <div style={{ width: '48px', height: '48px' }}>
-            <PlateArt kind="rice" id={14} />
+        {/* Floating Quick Add Card synced to Selected Plate */}
+        <div className="float" key={activeDish.id}>
+          <div style={{ width: '52px', height: '52px' }} className="shrink-0">
+            <PlateArt kind={activeDish.kind} id={activePlateIndex + 10} />
           </div>
-          <div>
-            <small className="muted" style={{ display: 'block', fontSize: '11px' }}>
-              Most ordered tonight
-            </small>
-            <b style={{ fontSize: '14px', color: 'var(--ink)' }}>{dishName}</b>
-            <span className="muted" style={{ fontSize: '13px', display: 'block' }}>
-              RM {dishPrice}
+          <div className="min-w-0 flex-1">
+            <span className="block text-[11px] font-medium text-[var(--accent)]">{activeDish.tag}</span>
+            <b className="text-[14px] text-[var(--ink)] block truncate">{activeDish.name}</b>
+            <span className="text-[12px] text-[var(--muted)] block truncate">{activeDish.note}</span>
+            <span className="text-[13px] font-semibold text-[var(--ink)] tabular-nums mt-0.5 block">
+              RM {Number(activeDish.price).toFixed(2)}
             </span>
           </div>
           <button
             type="button"
-            className="btn outline"
+            className="btn accent sm shrink-0"
             onClick={(e) => {
               e.stopPropagation();
               onQuickAdd?.({
-                id: 999,
-                name: dishName,
-                price: parseFloat(dishPrice) || 18.9,
+                id: activeDish.id,
+                name: activeDish.name,
+                price: parseFloat(activeDish.price) || 18.9,
                 category: 'Signature'
               });
             }}
           >
-            Add
+            + Add
           </button>
         </div>
       </div>
@@ -274,37 +481,189 @@ function EditorialHero({
   );
 }
 
-// 2. Operational Confidence Strip (.strip)
+// 2. Operational Confidence Strip
 function ConfidenceStrip({ content, editable, onSelectSection }) {
-  const item1Title = content.stripItem1Title || 'Open today';
-  const item1Sub = content.stripItem1Sub || 'Lunch & dinner service until 10:00pm';
-  const item2Title = content.stripItem2Title || 'Made for families';
-  const item2Sub = content.stripItem2Sub || 'Kids’ menu, high chairs, space for strollers';
-  const item3Title = content.stripItem3Title || 'Authentic & Halal';
-  const item3Sub = content.stripItem3Sub || 'House-ground spices, ingredient care on request';
+  const pillars = [
+    {
+      title: content.stripItem1Title || 'Open today',
+      sub: content.stripItem1Sub || 'Lunch & dinner service until 10:00pm',
+      icon: (
+        <svg className="w-5 h-5 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      )
+    },
+    {
+      title: content.stripItem2Title || 'Made for families',
+      sub: content.stripItem2Sub || 'Kids’ menu, high chairs, space for strollers',
+      icon: (
+        <svg className="w-5 h-5 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      )
+    },
+    {
+      title: content.stripItem3Title || 'Authentic & Halal',
+      sub: content.stripItem3Sub || 'House-ground spices, ingredient care on request',
+      icon: (
+        <svg className="w-5 h-5 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      )
+    }
+  ];
 
   return (
     <div
       className={`strip ${editable ? 'cursor-pointer hover:outline hover:outline-2 hover:outline-[var(--accent)]' : ''}`}
       onClick={editable ? () => onSelectSection?.('strip') : undefined}
     >
-      <div>
-        <b id="openNow">{item1Title}</b>
-        <span className="muted">{item1Sub}</span>
-      </div>
-      <div>
-        <b>{item2Title}</b>
-        <span className="muted">{item2Sub}</span>
-      </div>
-      <div>
-        <b>{item3Title}</b>
-        <span className="muted">{item3Sub}</span>
-      </div>
+      {pillars.map((p, idx) => (
+        <div key={idx} className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-lg bg-[var(--accent-soft)] flex items-center justify-center shrink-0 mt-0.5">
+            {p.icon}
+          </div>
+          <div>
+            <b>{p.title}</b>
+            <span className="muted text-sm">{p.sub}</span>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
-// 3. Fulfillment Options Selector
+// 3. Interactive Brand Story & Kitchen Craft Showcase (Connects config.story directly to landing page!)
+function HomeStoryShowcase({ content, story, editable, onSelectSection }) {
+  const [activeMomentIdx, setActiveMomentIdx] = useState(1);
+  const currentMoment = CRAFT_MOMENTS[activeMomentIdx];
+  const storyTitle = story?.title || 'Cerita Dapur Maleq';
+  const storyDesc =
+    story?.description ||
+    'Every dish begins before sunrise with fresh kampung herbs, stone-ground chilies, and recipes passed across three kitchen generations.';
+  const storyImage = story?.image_url ? getImageUrl(story.image_url) : '';
+
+  return (
+    <section
+      id="home-story"
+      className={`sec ${editable ? 'cursor-pointer hover:outline hover:outline-2 hover:outline-[var(--accent)]' : ''}`}
+      onClick={editable ? () => onSelectSection?.('story') : undefined}
+    >
+      <RevealSection className="max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          {/* Left Story Editorial Card */}
+          <div className="lg:col-span-6 card overflow-hidden flex flex-col justify-between bg-white">
+            <div className="relative h-64 sm:h-72 overflow-hidden bg-[var(--ink)]">
+              {storyImage ? (
+                <img
+                  src={storyImage}
+                  alt={storyTitle}
+                  className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                />
+              ) : (
+                <MalaysianCoastArt className="w-full h-full object-cover" />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#14110F]/75 via-[#14110F]/20 to-transparent" />
+              <div className="absolute bottom-5 left-6 right-6 text-white">
+                <h2
+                  className="text-white"
+                  style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(26px, 3vw, 36px)', fontWeight: 500 }}
+                >
+                  {storyTitle}
+                </h2>
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between gap-6">
+              <p className="text-[15px] text-[var(--text)] leading-relaxed">{storyDesc}</p>
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[var(--rule)]">
+                <div className="flex items-center gap-4 text-xs text-[var(--muted)]">
+                  <span>Slow-simmered sauces</span>
+                  <span>•</span>
+                  <span>Heritage recipes</span>
+                </div>
+                <Link
+                  to="/customer/story"
+                  className="btn accent"
+                  onClick={(e) => {
+                    if (editable) e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  {content.storyButton || 'Read our full story'} →
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Interactive Kitchen Clock Craft Stage */}
+          <div className="lg:col-span-6 card p-6 sm:p-8 bg-white flex flex-col justify-between gap-5">
+            <div>
+              <h3 className="text-xl font-semibold text-[var(--ink)]">Inside today’s kitchen</h3>
+              <p className="text-sm text-[var(--muted)] mt-1">
+                Select an hour to see how each meal is built from scratch.
+              </p>
+            </div>
+
+            {/* Time Switcher Pills */}
+            <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Kitchen preparation schedule">
+              {CRAFT_MOMENTS.map((m, idx) => {
+                const active = activeMomentIdx === idx;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveMomentIdx(idx);
+                    }}
+                    className={`p-3 rounded-xl border text-left transition-all ${
+                      active
+                        ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
+                        : 'bg-[var(--ground)] border-[var(--rule)] text-[var(--ink)] hover:border-[#CFC9C0]'
+                    }`}
+                  >
+                    <div className="text-xs font-bold tabular-nums">{m.time}</div>
+                    <div className="text-xs font-semibold truncate mt-0.5">{m.title.split(' ')[0]}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Active Moment Spotlight */}
+            <div
+              key={currentMoment.id}
+              className="rounded-xl border border-[var(--rule)] bg-[var(--ground)] p-4 flex flex-col sm:flex-row gap-4 items-center animate-fade-in-up"
+            >
+              <div className="w-full sm:w-40 aspect-[4/3] rounded-lg overflow-hidden shrink-0 bg-[#EAE6DF]">
+                <img
+                  src={currentMoment.photo}
+                  alt={currentMoment.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="text-base font-semibold text-[var(--ink)]">{currentMoment.title}</span>
+                  <span className="tag tm text-[11px] shrink-0">{currentMoment.metric}</span>
+                </div>
+                <p className="text-sm text-[var(--muted)] leading-relaxed">{currentMoment.detail}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </RevealSection>
+    </section>
+  );
+}
+
+// 4. Fulfillment Options Selector
 function OrderMethodSelector({ content, editable, onSelectSection }) {
   const navigate = useNavigate();
   const { setOrderType, setCurrentStep } = useContext(OrderContext);
@@ -353,7 +712,7 @@ function OrderMethodSelector({ content, editable, onSelectSection }) {
       className={`sec w ${editable ? 'cursor-pointer hover:outline hover:outline-2 hover:outline-[var(--accent)]' : ''}`}
       onClick={editable ? () => onSelectSection?.('fulfillment') : undefined}
     >
-      <div className="max-w-7xl mx-auto space-y-6">
+      <RevealSection className="max-w-7xl mx-auto space-y-6">
         <div>
           <h2 className="hd2">
             {content.orderTitle || 'How will you'}{' '}
@@ -369,12 +728,18 @@ function OrderMethodSelector({ content, editable, onSelectSection }) {
             <button
               key={method.type}
               type="button"
-              onClick={() => handleSelectType(method.type)}
-              className="card p-6 text-left flex flex-col justify-between hover:border-[var(--accent)] transition-colors group cursor-pointer"
+              onClick={(e) => {
+                if (editable) {
+                  e.preventDefault();
+                  return;
+                }
+                handleSelectType(method.type);
+              }}
+              className="card p-6 text-left flex flex-col justify-between hover:border-[var(--accent)] hover:-translate-y-0.5 transition-all group cursor-pointer"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 rounded-lg bg-[var(--accent-soft)] flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] flex items-center justify-center">
                     {method.icon}
                   </div>
                   <span className="text-xs font-semibold text-[var(--muted)] tabular-nums">
@@ -384,9 +749,7 @@ function OrderMethodSelector({ content, editable, onSelectSection }) {
                 <h3 className="font-semibold text-lg text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
                   {method.title}
                 </h3>
-                <p className="text-xs text-[var(--muted)] mt-1 leading-relaxed">
-                  {method.description}
-                </p>
+                <p className="text-sm text-[var(--muted)] mt-1 leading-relaxed">{method.description}</p>
               </div>
 
               <div className="pt-4 mt-4 border-t border-[var(--rule)] flex items-center justify-between text-xs font-semibold text-[var(--ink)]">
@@ -396,24 +759,26 @@ function OrderMethodSelector({ content, editable, onSelectSection }) {
             </button>
           ))}
         </div>
-      </div>
+      </RevealSection>
     </section>
   );
 }
 
-// 4. Menu Discovery Grid with Tabs & Stepper Add buttons
+// 5. Interactive Menu Discovery Grid with Quick-Search, Category Tabs & Stepper Add
 function MenuDiscovery({ content, onQuickAdd, onRemoveItem, cartItems = {}, editable, onSelectSection }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCat, setSelectedCat] = useState('All');
+  const [dishFilter, setDishFilter] = useState('');
 
   useEffect(() => {
     const fetchMenu = async () => {
       try {
         const res = await axios.get(`${API_BASE}/api/orders/menu`);
-        setItems(res.data.items || []);
+        const fetched = res.data?.items || [];
+        setItems(fetched.length > 0 ? fetched : FALLBACK_DISHES);
       } catch {
-        setItems([]);
+        setItems(FALLBACK_DISHES);
       } finally {
         setLoading(false);
       }
@@ -422,14 +787,21 @@ function MenuDiscovery({ content, onQuickAdd, onRemoveItem, cartItems = {}, edit
   }, []);
 
   const categories = ['All', ...new Set(items.map((i) => i.category).filter(Boolean))];
-  const filtered = selectedCat === 'All' ? items : items.filter((i) => i.category === selectedCat);
+  const filtered = items.filter((i) => {
+    const matchesCat = selectedCat === 'All' || i.category === selectedCat;
+    const matchesSearch =
+      !dishFilter.trim() ||
+      (i.name || '').toLowerCase().includes(dishFilter.toLowerCase()) ||
+      (i.description || '').toLowerCase().includes(dishFilter.toLowerCase());
+    return matchesCat && matchesSearch;
+  });
 
   const getDishKind = (item) => {
     const name = (item.name || '').toLowerCase();
-    if (name.includes('noodle') || name.includes('mee') || name.includes('bihun')) return 'noodle';
+    if (name.includes('noodle') || name.includes('mee') || name.includes('bihun') || name.includes('kuey')) return 'noodle';
     if (name.includes('soup') || name.includes('sup') || name.includes('kuah')) return 'soup';
     if (name.includes('tea') || name.includes('teh') || name.includes('kopi') || name.includes('drink')) return 'tea';
-    if (name.includes('wonton') || name.includes('popia') || name.includes('finger') || name.includes('appetizer')) return 'wonton';
+    if (name.includes('wonton') || name.includes('popia') || name.includes('keropok') || name.includes('appetizer')) return 'wonton';
     return 'rice';
   };
 
@@ -439,25 +811,42 @@ function MenuDiscovery({ content, onQuickAdd, onRemoveItem, cartItems = {}, edit
       className={`sec ${editable ? 'cursor-pointer hover:outline hover:outline-2 hover:outline-[var(--accent)]' : ''}`}
       onClick={editable ? () => onSelectSection?.('menu') : undefined}
     >
-      <div className="max-w-7xl mx-auto">
+      <RevealSection className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
             <h2>{content.menuTitle || 'Our kitchen menu'}</h2>
-            <p className="lead">
+            <p className="lead" style={{ marginBottom: 0 }}>
               {content.menuDescription || 'Cooked to order. Mild by default, and we are happy to adjust the spice level.'}
             </p>
           </div>
-          <Link to="/customer/order" className="btn accent">
-            Full ordering menu →
-          </Link>
+          <div className="flex items-center gap-3 flex-wrap">
+            <input
+              type="search"
+              value={dishFilter}
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => setDishFilter(e.target.value)}
+              placeholder="Search dishes..."
+              aria-label="Search menu dishes"
+              className="h-10 px-3.5 rounded-lg border border-[var(--rule)] bg-white text-sm text-[var(--ink)] focus:border-[var(--accent)] outline-none w-52"
+            />
+            <Link
+              to="/customer/order"
+              className="btn accent"
+              onClick={(e) => editable && e.preventDefault()}
+            >
+              Full ordering menu →
+            </Link>
+          </div>
         </div>
 
         {/* Category Tabs */}
-        <div className="tabs" id="ltabs">
+        <div className="tabs" id="ltabs" role="tablist" aria-label="Menu categories">
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
+              role="tab"
+              aria-selected={selectedCat === cat}
               className={selectedCat === cat ? 'on' : ''}
               onClick={(e) => {
                 e.stopPropagation();
@@ -470,9 +859,17 @@ function MenuDiscovery({ content, onQuickAdd, onRemoveItem, cartItems = {}, edit
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-[var(--muted)]">Loading menu dishes…</div>
+          <div className="mgrid">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="card p-4 space-y-3">
+                <div className="aspect-[4/3] rounded-lg skeleton-shimmer" />
+                <div className="h-4 w-3/4 rounded skeleton-shimmer" />
+                <div className="h-3 w-full rounded skeleton-shimmer" />
+              </div>
+            ))}
+          </div>
         ) : filtered.length === 0 ? (
-          <div className="py-16 text-center text-[var(--muted)]">No dishes found in this category.</div>
+          <div className="py-16 text-center text-[var(--muted)]">No dishes found matching your filter.</div>
         ) : (
           <div className="mgrid">
             {filtered.slice(0, 8).map((dish) => {
@@ -480,14 +877,20 @@ function MenuDiscovery({ content, onQuickAdd, onRemoveItem, cartItems = {}, edit
               const kind = getDishKind(dish);
 
               return (
-                <article key={dish.id} className="card dish p-4 flex flex-col justify-between">
+                <article
+                  key={dish.id}
+                  className={`card dish p-4 flex flex-col justify-between transition-all ${
+                    qty > 0 ? 'border-[var(--accent)]' : ''
+                  }`}
+                >
                   <div>
-                    <div className="img mb-3">
+                    <div className="img mb-3 group">
                       {dish.image_url ? (
                         <img
                           src={getImageUrl(dish.image_url)}
                           alt={dish.name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover group-hover:scale-105"
+                          loading="lazy"
                         />
                       ) : (
                         <PlateArt kind={kind} id={dish.id} />
@@ -495,7 +898,9 @@ function MenuDiscovery({ content, onQuickAdd, onRemoveItem, cartItems = {}, edit
                     </div>
                     <h3>
                       <span>{dish.name}</span>
-                      <span className="tabular-nums">RM {parseFloat(dish.price).toFixed(2)}</span>
+                      <span className="tabular-nums text-[var(--accent)]">
+                        RM {parseFloat(dish.price).toFixed(2)}
+                      </span>
                     </h3>
                     <p>{dish.description || 'Prepared fresh with house-ground spices.'}</p>
                   </div>
@@ -505,19 +910,11 @@ function MenuDiscovery({ content, onQuickAdd, onRemoveItem, cartItems = {}, edit
 
                     {qty > 0 ? (
                       <div className="stepper" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          aria-label="Remove one"
-                          onClick={() => onRemoveItem?.(dish.id)}
-                        >
+                        <button type="button" aria-label="Remove one" onClick={() => onRemoveItem?.(dish.id)}>
                           −
                         </button>
                         <b className="tabular-nums">{qty}</b>
-                        <button
-                          type="button"
-                          aria-label="Add one"
-                          onClick={() => onQuickAdd?.(dish)}
-                        >
+                        <button type="button" aria-label="Add one" onClick={() => onQuickAdd?.(dish)}>
                           +
                         </button>
                       </div>
@@ -539,13 +936,13 @@ function MenuDiscovery({ content, onQuickAdd, onRemoveItem, cartItems = {}, edit
             })}
           </div>
         )}
-      </div>
+      </RevealSection>
     </section>
   );
 }
 
-// 5. Interactive Family Meal Planner (.plan)
-function FamilyMealPlanner({ onAddFeast, editable, onSelectSection }) {
+// 6. Interactive Family Meal Planner
+function FamilyMealPlanner({ content, onAddFeast, editable, onSelectSection }) {
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(2);
 
@@ -585,9 +982,9 @@ function FamilyMealPlanner({ onAddFeast, editable, onSelectSection }) {
       className={`sec w ${editable ? 'cursor-pointer hover:outline hover:outline-2 hover:outline-[var(--accent)]' : ''}`}
       onClick={editable ? () => onSelectSection?.('planner') : undefined}
     >
-      <div className="max-w-7xl mx-auto">
-        <h2>Plan your family meal</h2>
-        <p className="lead">Tell us who is coming and we will suggest how much to order.</p>
+      <RevealSection className="max-w-7xl mx-auto">
+        <h2>{content.plannerTitle || 'Plan your family meal'}</h2>
+        <p className="lead">{content.plannerDescription || 'Tell us who is coming and we will suggest how much to order.'}</p>
 
         <div className="card plan">
           <div>
@@ -642,6 +1039,13 @@ function FamilyMealPlanner({ onAddFeast, editable, onSelectSection }) {
                 </button>
               </div>
             </div>
+
+            <div className="mt-5 p-3.5 rounded-xl bg-[var(--ground)] border border-[var(--rule)] flex items-center justify-between text-xs">
+              <span className="text-[var(--muted)]">Table size estimate</span>
+              <span className="font-semibold text-[var(--ink)] tabular-nums">
+                {totalGuests} guests · {bundle.reduce((s, b) => s + b.qty, 0)} items
+              </span>
+            </div>
           </div>
 
           <div>
@@ -673,13 +1077,13 @@ function FamilyMealPlanner({ onAddFeast, editable, onSelectSection }) {
             </button>
           </div>
         </div>
-      </div>
+      </RevealSection>
     </section>
   );
 }
 
-// 6. Fast Table Reservation Card (.rs)
-function TableReservation({ editable, onSelectSection, onToast }) {
+// 7. Fast Table Reservation Card
+function TableReservation({ content, editable, onSelectSection, onToast }) {
   const [pax, setPax] = useState(4);
   const [date, setDate] = useState('Today');
   const [time, setTime] = useState('18:30');
@@ -712,9 +1116,9 @@ function TableReservation({ editable, onSelectSection, onToast }) {
       className={`sec ${editable ? 'cursor-pointer hover:outline hover:outline-2 hover:outline-[var(--accent)]' : ''}`}
       onClick={editable ? () => onSelectSection?.('reservation') : undefined}
     >
-      <div className="max-w-7xl mx-auto">
-        <h2>Reserve a table</h2>
-        <p className="lead">Choose a time and we will hold your table for 15 minutes.</p>
+      <RevealSection className="max-w-7xl mx-auto">
+        <h2>{content.reservationTitle || 'Reserve a table'}</h2>
+        <p className="lead">{content.reservationDescription || 'Choose a time and we will hold your table for 15 minutes.'}</p>
 
         <form onSubmit={handleSubmit} className="card rs">
           <div>
@@ -777,21 +1181,11 @@ function TableReservation({ editable, onSelectSection, onToast }) {
           <div className="row2">
             <label className="fld">
               Name
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Full name"
-                required
-              />
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" required />
             </label>
             <label className="fld">
               Phone
-              <input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+60 12 345 6789"
-                required
-              />
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+60 12 345 6789" required />
             </label>
             <button type="submit" className="btn accent lg" id="rsv">
               Request table
@@ -809,12 +1203,12 @@ function TableReservation({ editable, onSelectSection, onToast }) {
             </div>
           )}
         </form>
-      </div>
+      </RevealSection>
     </section>
   );
 }
 
-// 7. Social Proof & Visit / Outlets Information (.two & .hrs)
+// 8. Social Proof & Visit / Outlets Information
 function SocialProofAndVisit({ branches = [], editable, onSelectSection }) {
   const HR = [
     ['Monday', '11:00 to 22:00'],
@@ -826,8 +1220,23 @@ function SocialProofAndVisit({ branches = [], editable, onSelectSection }) {
     ['Sunday', '10:00 to 21:00']
   ];
 
+  const quotes = [
+    {
+      text: '"The kids had their food in minutes, and we actually got to finish our own hot."',
+      author: 'Aisha R., mother of two'
+    },
+    {
+      text: '"Generous portions, fair prices, and patient staff who remember our spice preference."',
+      author: 'Daniel T., regular diner'
+    },
+    {
+      text: '"Our study group orders the campus lunch slot every week—still piping hot on arrival."',
+      author: 'Haziq M., final-year engineering'
+    }
+  ];
+
+  const [quoteIdx, setQuoteIdx] = useState(0);
   const currentDayIndex = new Date().getDay();
-  // Sunday is 0, Monday is 1
   const todayName = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][currentDayIndex];
 
   const activeBranch = branches[0] || {
@@ -842,20 +1251,30 @@ function SocialProofAndVisit({ branches = [], editable, onSelectSection }) {
       className={`sec w ${editable ? 'cursor-pointer hover:outline hover:outline-2 hover:outline-[var(--accent)]' : ''}`}
       onClick={editable ? () => onSelectSection?.('visit') : undefined}
     >
-      <div className="max-w-7xl mx-auto">
+      <RevealSection className="max-w-7xl mx-auto">
         <div className="two">
-          <div>
+          <div className="space-y-6">
             <h2 className="hd2">What guests say</h2>
-            <p className="quote">
-              "The kids had their food in minutes, and we actually got to finish our own hot."
-            </p>
-            <p className="muted" style={{ margin: '10px 0 28px' }}>
-              Aisha R., mother of two
-            </p>
-            <p className="quote">"Generous portions, fair prices, and patient staff."</p>
-            <p className="muted" style={{ marginTop: '10px' }}>
-              Daniel T., regular diner
-            </p>
+            <div key={quoteIdx} className="card p-6 bg-[var(--ground)] animate-fade-in-up">
+              <p className="quote">{quotes[quoteIdx].text}</p>
+              <p className="muted mt-3 font-medium">{quotes[quoteIdx].author}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              {quotes.map((q, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setQuoteIdx(idx);
+                  }}
+                  aria-label={`Show guest quote ${idx + 1}`}
+                  className={`h-2.5 rounded-full transition-all ${
+                    quoteIdx === idx ? 'w-8 bg-[var(--accent)]' : 'w-2.5 bg-[#D6D0C7] hover:bg-[#B8B0A4]'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
 
           <div>
@@ -881,12 +1300,12 @@ function SocialProofAndVisit({ branches = [], editable, onSelectSection }) {
             </div>
           </div>
         </div>
-      </div>
+      </RevealSection>
     </section>
   );
 }
 
-// 8. Sticky Bottom Tray & Slideover Order Drawer
+// 9. Sticky Bottom Tray & Slideover Order Drawer
 function OrderTrayDrawer({ isOpen, onClose, cart = [], onUpdateQty, onCheckout }) {
   const count = cart.reduce((sum, i) => sum + i.quantity, 0);
   const subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
@@ -895,29 +1314,17 @@ function OrderTrayDrawer({ isOpen, onClose, cart = [], onUpdateQty, onCheckout }
 
   return (
     <>
-      {/* Floating Bottom Bar (.trayb) */}
       <div className={`trayb ${count > 0 ? 'show' : ''}`} id="trayb">
         <span id="traytxt" className="tabular-nums font-medium text-sm">
           {count} {count > 1 ? 'items' : 'item'} · RM {total.toFixed(2)}
         </span>
-        <button
-          type="button"
-          className="btn accent"
-          id="trayopen"
-          onClick={onClose}
-        >
+        <button type="button" className="btn accent" id="trayopen" onClick={onClose}>
           View order
         </button>
       </div>
 
-      {/* Scrim Overlay */}
-      <div
-        className={`scrim ${isOpen ? 'show' : ''}`}
-        id="scrim"
-        onClick={onClose}
-      />
+      <div className={`scrim ${isOpen ? 'show' : ''}`} id="scrim" onClick={onClose} />
 
-      {/* Slideover Order Drawer (.drawer) */}
       <aside className={`drawer ${isOpen ? 'open' : ''}`} id="drawer" aria-label="Your order drawer">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 style={{ fontSize: '24px', margin: 0 }}>Your order</h2>
@@ -995,8 +1402,8 @@ function OrderTrayDrawer({ isOpen, onClose, cart = [], onUpdateQty, onCheckout }
 export default function DashboardSections({
   editable = false,
   onSelectSection,
-  onEditSlideshow,
-  onEditStory
+  previewLanding = null,
+  previewStory = null
 }) {
   const [config, setConfig] = useState(null);
   const [branches, setBranches] = useState([]);
@@ -1030,9 +1437,13 @@ export default function DashboardSections({
     loadConfigAndBranches();
   }, []);
 
-  const content = { ...landingDefaults, ...(config?.landing || {}) };
+  const content = {
+    ...landingDefaults,
+    ...(config?.landing || {}),
+    ...(previewLanding || {})
+  };
+  const activeStory = previewStory || config?.story || null;
 
-  // Map cart items into lookup for rapid dish counter
   const cartLookup = {};
   if (cart) {
     cart.forEach((item) => {
@@ -1058,7 +1469,7 @@ export default function DashboardSections({
     navigate('/customer/order');
   };
 
-  if (loading) {
+  if (loading && !previewLanding) {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-3">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent" />
@@ -1069,12 +1480,10 @@ export default function DashboardSections({
 
   return (
     <div className="w-full flex flex-col relative">
-      {/* Toast popup */}
       <div className={`toast ${toastMessage ? 'show' : ''}`} id="toast" role="status">
         {toastMessage}
       </div>
 
-      {/* 1. Atmospheric Editorial Hero */}
       {content.showHero !== false && (
         <EditorialHero
           content={content}
@@ -1084,25 +1493,23 @@ export default function DashboardSections({
         />
       )}
 
-      {/* 2. Key Confidence Strip */}
       {content.showStrip !== false && (
-        <ConfidenceStrip
+        <ConfidenceStrip content={content} editable={editable} onSelectSection={onSelectSection} />
+      )}
+
+      {content.showStorySection !== false && (
+        <HomeStoryShowcase
           content={content}
+          story={activeStory}
           editable={editable}
           onSelectSection={onSelectSection}
         />
       )}
 
-      {/* 3. Fulfillment Options Selector */}
       {content.showOrderSection !== false && (
-        <OrderMethodSelector
-          content={content}
-          editable={editable}
-          onSelectSection={onSelectSection}
-        />
+        <OrderMethodSelector content={content} editable={editable} onSelectSection={onSelectSection} />
       )}
 
-      {/* 4. Menu Discovery Section */}
       {content.showMenuSection !== false && (
         <MenuDiscovery
           content={content}
@@ -1114,9 +1521,9 @@ export default function DashboardSections({
         />
       )}
 
-      {/* 5. Family Meal Planner */}
       {content.showMealPlanner !== false && (
         <FamilyMealPlanner
+          content={content}
           onAddFeast={(dish) => {
             addToCart(dish);
             showToast('Suggested feast added to order');
@@ -1127,25 +1534,19 @@ export default function DashboardSections({
         />
       )}
 
-      {/* 6. Table Reservation Card */}
       {content.showReservation !== false && (
         <TableReservation
+          content={content}
           editable={editable}
           onSelectSection={onSelectSection}
           onToast={showToast}
         />
       )}
 
-      {/* 7. Social Proof & Visit Section */}
       {content.showVisit !== false && (
-        <SocialProofAndVisit
-          branches={branches}
-          editable={editable}
-          onSelectSection={onSelectSection}
-        />
+        <SocialProofAndVisit branches={branches} editable={editable} onSelectSection={onSelectSection} />
       )}
 
-      {/* 8. Slideover Order Drawer & Bottom Floating Bar */}
       {!editable && (
         <OrderTrayDrawer
           isOpen={drawerOpen}
@@ -1156,7 +1557,6 @@ export default function DashboardSections({
         />
       )}
 
-      {/* 9. Minimal Footer */}
       {!editable && (
         <footer>
           <div className="logo" style={{ color: '#fff' }}>
@@ -1169,13 +1569,13 @@ export default function DashboardSections({
           </div>
           <div>
             <Link to="/customer/order" className="text-white hover:text-[var(--accent)] mr-4">
-              Order Online
+              {content.footerOrder || 'Order now'}
             </Link>
             <Link to="/customer/story" className="text-white hover:text-[var(--accent)] mr-4">
-              Our Story
+              {content.footerStory || 'Our story'}
             </Link>
             <Link to="/track-order" className="text-white hover:text-[var(--accent)] mr-4">
-              Track Order
+              {content.footerTrack || 'Track an order'}
             </Link>
             <Link to="/login" className="text-white hover:text-[var(--accent)]">
               Staff Portal

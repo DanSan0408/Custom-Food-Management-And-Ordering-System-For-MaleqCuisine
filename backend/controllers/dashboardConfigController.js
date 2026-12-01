@@ -374,7 +374,9 @@ const landingTextFields = new Set([
     'heroEyebrow', 'heroTitle', 'heroAccent', 'heroDescription', 'heroOrderButton', 'heroMenuButton', 'heroRibbon', 'heroScroll',
     'orderEyebrow', 'orderTitle', 'orderAccent', 'orderDescription', 'deliveryTitle', 'deliveryDescription', 'pickupTitle', 'pickupDescription', 'dineInTitle', 'dineInDescription',
     'menuEyebrow', 'menuTitle', 'menuAccent', 'menuDescription', 'menuButton', 'menuAll', 'menuOrderButton',
-    'storyEyebrow', 'storyButton', 'footerTagline', 'footerStory', 'footerTrack', 'footerOrder',
+    'storyEyebrow', 'storyButton', 'storyHeroTitle', 'storyHeroDescription', 'storyQuote', 'storyQuoteAuthor',
+    'plannerTitle', 'plannerDescription', 'reservationTitle', 'reservationDescription',
+    'footerTagline', 'footerStory', 'footerTrack', 'footerOrder',
     'announcementText', 'heroDishName', 'heroDishPrice', 'heroDishDesc',
     'stripItem1Title', 'stripItem1Sub', 'stripItem2Title', 'stripItem2Sub', 'stripItem3Title', 'stripItem3Sub'
 ]);
@@ -387,7 +389,7 @@ exports.updateLandingContent = async (req, res) => {
     if (!content || typeof content !== 'object' || Array.isArray(content)) return res.status(400).json({ message: 'Invalid landing content' });
     for (const [key, value] of Object.entries(content)) {
         if (landingTextFields.has(key)) {
-            if (typeof value !== 'string' || !value.trim() || value.length > 300) return res.status(400).json({ message: `Invalid ${key}` });
+            if (typeof value !== 'string' || !value.trim() || value.length > 600) return res.status(400).json({ message: `Invalid ${key}` });
         } else if (landingBooleanFields.has(key)) {
             if (typeof value !== 'boolean') return res.status(400).json({ message: `Invalid ${key}` });
         } else if (key === 'slideSeconds') {

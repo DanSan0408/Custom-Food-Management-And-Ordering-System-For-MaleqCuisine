@@ -1,28 +1,28 @@
 # MaleqCuisine - System State
 
-Last updated: 2026-11-05
+Last updated: 2026-12-01
 
-## Sunset Kitchen Storefront & Storefront Studio Overhaul (Impeccable Design System)
+## POS Rewrite, Interactive Story & Storefront, and Edit-Only Studio (Impeccable + Intent)
 
-Based on `docs/reference.html` ("Sunset Kitchen Design Reference v3") and guided by the Impeccable design framework:
-1. **Customer Storefront (`Persuade` / `Experience` Mode)**:
-   - **Editorial Atmospheric Hero (`.hero`)**: Rich ink background (`#14110F`) with burnt-orange radial bloom, Source Serif 4 headline, interactive 3-plate stage (`.stage`) with mouse parallax tilt, and floating "Most ordered tonight" card (`.float`) with live add-to-order button.
-   - **Confidence Strip (`.strip`)**: 3 quiet trust pillars for operational status (dynamic today's open hours), family friendliness (kids' portions, high chairs, strollers), and dietary care (100% Halal, house-ground spices).
-   - **Procedural SVG Plate Art (`PlateArt`)**: Handcrafted vector plate graphics (rice/nasi lemak, noodles, wontons, soup, iced tea) rendering crisp top-down ceramic plates for dishes without custom photography.
-   - **Interactive Family Meal Planner (`.sec.w#plan`)**: Group size steppers for adults (13+) and kids (under 13) calculating the optimal feast bundle (signature mains, wok noodles, soup, kids' sets, drinks) with single-click "Add suggested feast to order".
-   - **Table Reservation Card (`.sec#reserve`)**: Guest count chips (2, 4, 6, 8, 10+), date chips (Today, Tomorrow), time slot chips, contact inputs, and instant feedback alert.
-   - **Guest Testimonials & Visit Hours (`.two & .hrs`)**: Authentic diner quotes, Monday–Sunday operating hours table highlighting the active day, and synced branch location.
-   - **Floating Order Tray (`.trayb`) & Slideover Order Drawer (`.drawer`)**: Bottom tray appearing when cart has items, opening a slideover drawer with itemized line items, quantity steppers, 6% service tax calculation, and direct checkout flow.
-   - **Dynamic Top Announcement Bar (`.ann`)**: Auto-synced with admin settings and toggleable.
+1. **Rewritten Tablet-Grade POS System (`PosTerminal.jsx` & `AdminDashboard.jsx`)**:
+   - **Collapsible Navigation Sidebar (`AdminDashboard.jsx`)**: Clean white left sidebar with burnt-orange (`#C24100`) active pills, live kitchen order badge, active shift badge, and responsive collapse toggle.
+   - **3-Zone POS Register (`PosTerminal.jsx`)**:
+     - **Category Cards Strip**: Horizontal category cards with authored stroke SVG icons, live dish counts, and soft burnt-orange (`#FBEBDD` / `#C24100`) active selection.
+     - **Interactive Dish Grid**: 4:3 food cards with burnt-orange selected border, inline circular `−`/`+` quantity stepper, and `/uploads/` image resolution.
+     - **Bottom Live Kitchen Ticker**: Displays active `pending` / `preparing` / `ready` orders from `/api/admin/orders` with one-click jump to Kitchen Orders.
+     - **Right Order Ticket Panel**: Table/Guest header with collapsible context editor (pencil icon), segmented `Dine in | Take Away | Delivery` pill switcher, thumbnail cart lines with kitchen note modal, Student/Staff discount chips, 3-card payment selector (`Cash`, `Card / FPX`, `DuitNow QR`) with cash change calculator, and thermal receipt modal.
 
-2. **Storefront Studio Page Management (`Operate` Mode)**:
-   - **Live Visual Split Editor (`DashboardDesigner.jsx`)**: Replaced fragmented blind forms with a live side-by-side studio featuring real-time preview on the left and a contextual section inspector on the right.
-   - **Direct Section Focus**: Clicking any section on the rendered storefront in preview mode automatically focuses its controls in the inspector.
-   - **Live Menu Sync for Hero Special**: Dropdown in the hero inspector connects directly to the live menu database, allowing staff to pick any signature dish in one click.
-   - **Multi-Device Viewport Switcher**: Toggle between Desktop (100%), Tablet (768px), and Mobile (390px) preview modes to verify layout responsiveness before publishing.
-   - **1-Click Announcement Presets**: Quick templates for daily lunch specials, holiday notices, and service hours.
-   - **Operational Rush Toggles**: Instant visibility switches for Meal Planner and Table Reservations when the kitchen or dining floor reaches capacity.
-   - **Unsaved Changes Tracking**: Sticky bottom action bar with dirty-state indicator, Discard, and Publish to Storefront.
+2. **Interactive Customer Storefront & Scrollytelling Story (`DashboardSections.jsx` & `CompanyStoryPage.jsx`)**:
+   - **Customer Storefront (`DashboardSections.jsx`)**:
+     - Interactive 3-plate Hero stage where clicking or hovering plates switches the floating spotlight dish and quick-add card.
+     - Integrated **Home Brand Story & Kitchen Clock Showcase** (`HomeStoryShowcase`) connecting `config.story` and a 3-stage interactive prep timeline (`06:00`, `08:30`, `11:30`).
+     - Interactive menu search + category `tablist`, scroll-driven reveal animations (`@supports ((animation-timeline: view()) and (animation-range: entry))` + `IntersectionObserver` fallback + `prefers-reduced-motion` safety), Family Meal Planner, Table Reservation card, and selectable guest quotes.
+   - **Company Story Page (`CompanyStoryPage.jsx`)**:
+     - Scroll progress bar (`story-scroll-bar`), atmospheric Hero with interactive heritage spice explorer (*Serai*, *Cili Kering*, *Santan & Pandan*), sticky chapter navigation rail, alternating scrollytelling chapter spreads with paired dish quick-add buttons, and an interactive 4-hour Kitchen Timeline (`06:00` → `18:30`).
+
+3. **Edit-Only Website Page Editor (`DashboardDesigner.jsx` & `dashboardConfigController.js`)**:
+   - **No "Add/Create" Section Bloat**: Removed banner-adding and chapter-adding builders in favor of direct editing of existing Home Page and Story Page content, visibility toggles, and photo replacement.
+   - **Dual Live Preview**: Switch between `Home Page` and `Story Page` live previews across Desktop, Tablet, and Mobile viewports, with real-time non-remounting updates via `previewLanding` / `previewStory`.
 
 ### 1. Design Tokens & Visual Hierarchy
 - **Surfaces & Rules**: Warm grey page background (`--ground: #F7F6F4`), crisp white cards (`--card: #FFFFFF`), and clean 1px borders (`--rule: #E6E2DC`).

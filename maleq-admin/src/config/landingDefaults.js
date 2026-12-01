@@ -50,9 +50,13 @@ export const landingDefaults = {
   showMenuSection: true,
 
   // Family Meal Planner
+  plannerTitle: 'Plan your family meal',
+  plannerDescription: 'Tell us who is coming and we will suggest how much to order.',
   showMealPlanner: true,
 
   // Table Reservation
+  reservationTitle: 'Reserve a table',
+  reservationDescription: 'Choose a time and we will hold your table for 15 minutes.',
   showReservation: true,
 
   // Visit & Outlets
@@ -60,7 +64,11 @@ export const landingDefaults = {
 
   // Story & Footer
   storyEyebrow: 'Cerita dapur Maleq',
-  storyButton: 'Explore our story',
+  storyButton: 'Read our full story',
+  storyHeroTitle: 'A table for everyone.',
+  storyHeroDescription: 'From coastal village kitchens to bustling campus halls, Maleq Cuisine brings patient spice craft and shared Malaysian plates to everyday tables.',
+  storyQuote: 'Generous portions, fair prices, and food prepared with patience and heritage recipes.',
+  storyQuoteAuthor: 'Maleq Cuisine Kitchen Philosophy',
   footerTagline: 'A taste of Malaysia, close to home.',
   footerStory: 'Our story',
   footerTrack: 'Track an order',
