@@ -2,7 +2,7 @@ import { useCallback, useState, useEffect, useContext, useRef } from 'react';
 import { OrderContext } from '../context/orderContextValue';
 import axios from 'axios';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
 
 const getMenuImageUrl = (path) => {
     if (!path) return '';

@@ -4,7 +4,7 @@ import axios from 'axios';
 import Header from '../components/Header';
 import OrderLine from '../components/OrderLine';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
 
 const STATUS_TAG_CLASS = {
     pending: 'tag t0',

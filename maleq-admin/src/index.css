@@ -1166,7 +1166,7 @@
     max-width: 34ch;
   }
 
-  footer {
+  footer:not(.store-footer) {
     background: var(--ink);
     color: #bdb5a9;
     padding: 48px 5vw;
@@ -1176,7 +1176,7 @@
     gap: 20px;
   }
 
-  footer a {
+  footer:not(.store-footer) a {
     color: #fff;
     text-decoration: none;
     margin-right: 18px;
@@ -1328,12 +1328,338 @@
   .stage .pl,
   .stage .float,
   .animate-fade-in-up,
-  .story-scroll-bar {
+  .story-scroll-bar,
+  .qsr-zoom-settle,
+  .qsr-curtain-up,
+  .qsr-progress-fill,
+  .qsr-reveal,
+  .qsr-card,
+  .qsr-btn {
     animation: none !important;
+    transition: none !important;
     transform: none !important;
     opacity: 1 !important;
+    clip-path: none !important;
   }
   .skeleton-shimmer {
     animation: none !important;
+  }
+}
+
+/* Concept C — Neo-Bistro / QSR Flagship Motion & Geometry */
+@keyframes qsrZoomSettle {
+  0% { transform: scale(1.10); }
+  100% { transform: scale(1); }
+}
+
+@keyframes qsrCurtainUp {
+  0% {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes qsrProgressFill {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes qsrSectionReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.qsr-zoom-settle {
+  animation: qsrZoomSettle 6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.qsr-curtain-up {
+  animation: qsrCurtainUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.qsr-progress-fill {
+  transform-origin: left center;
+  animation: qsrProgressFill 6s linear forwards;
+}
+
+.qsr-reveal {
+  animation: qsrSectionReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.qsr-card {
+  border-radius: 14px;
+  border: 1px solid rgba(20, 17, 15, 0.09);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+}
+
+.qsr-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 36px -18px rgba(20, 17, 15, 0.24);
+  border-color: rgba(20, 17, 15, 0.16);
+}
+
+.qsr-btn {
+  border-radius: 10px;
+  font-weight: 600;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+}
+
+.qsr-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.qsr-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* 80mm Thermal Receipt & Kitchen Order Ticket (KOT) Print Styles */
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #pos-print-root,
+  #pos-print-root * {
+    visibility: visible !important;
+  }
+
+  #pos-print-root {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 76mm !important;
+    max-width: 76mm !important;
+    margin: 0 auto !important;
+    padding: 4mm 2mm !important;
+    background: #fff !important;
+    color: #000 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Global Melted-Cheese Downward Spiral Page Transition
+   ========================================================================== */
+.cheese-curtain {
+  position: fixed;
+  inset: 0;
+  left: -4vw;
+  right: -4vw;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate3d(0, -110vh, 0);
+  will-change: transform;
+}
+
+.cheese-curtain.entering {
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 20vh, 0);
+}
+
+.cheese-curtain.exiting {
+  transition: transform 750ms cubic-bezier(0.55, 0, 0.78, 0.25);
+  transform: translate3d(0, 130vh, 0);
+}
+
+.cheese-drip-top,
+.cheese-drip-bottom {
+  width: 100%;
+  height: 220px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.cheese-drip-top {
+  margin-bottom: -2px;
+}
+
+.cheese-drip-bottom {
+  margin-top: -2px;
+}
+
+.cheese-band {
+  position: relative;
+  width: 100%;
+  height: 58vh;
+  background: linear-gradient(180deg, #E8A317 0%, #F5B82E 45%, #D9920B 82%, #C47D08 100%);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.cheese-sambal-trail {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 45% at 50% 50%, rgba(217, 59, 24, 0.24) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.cheese-emblem-wrap {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  display: grid;
+  place-items: center;
+}
+
+.cheese-swirl-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: cheeseRingSpin 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cheese-emblem {
+  width: 150px;
+  height: 150px;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 4px solid #FFF6D6;
+  box-shadow: 0 18px 40px rgba(60, 24, 0, 0.35);
+  background: #141210;
+  transform: rotate(-220deg) scale(0.85);
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cheese-curtain.entering .cheese-emblem {
+  transform: rotate(0deg) scale(1);
+}
+
+.cheese-curtain.exiting .cheese-emblem {
+  transition: transform 750ms cubic-bezier(0.55, 0, 0.78, 0.25);
+  transform: rotate(200deg) scale(0.9);
+}
+
+.cheese-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@keyframes cheeseRingSpin {
+  0% {
+    transform: rotate(-220deg) scale(0.85);
+  }
+  50% {
+    transform: rotate(0deg) scale(1.04);
+  }
+  100% {
+    transform: rotate(200deg) scale(0.92);
+  }
+}
+
+/* ==========================================================================
+   Continuous Auto-Drifting 3-at-a-Time Kitchen Showcase
+   ========================================================================== */
+.kitchen-drift-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.kitchen-drift-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: kitchenAutoDrift 32s linear infinite;
+}
+
+.kitchen-drift-viewport:hover .kitchen-drift-track {
+  animation-play-state: paused;
+}
+
+@keyframes kitchenAutoDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* ==========================================================================
+   Jukebox Hero Crossfade & Gentle Zoom-Settle
+   ========================================================================== */
+.jukebox-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1), transform 5200ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.jukebox-hero-slide.active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ==========================================================================
+   Jukebox Split-Screen Menu Clip-Path Photo Wipe
+   ========================================================================== */
+.jukebox-stage-wipe {
+  animation: jukeboxStageWipe 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes jukeboxStageWipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.7;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cheese-curtain,
+  .cheese-swirl-ring,
+  .cheese-emblem,
+  .kitchen-drift-track,
+  .jukebox-hero-slide,
+  .jukebox-stage-wipe {
+    animation: none !important;
+    transition: none !important;
   }
 }

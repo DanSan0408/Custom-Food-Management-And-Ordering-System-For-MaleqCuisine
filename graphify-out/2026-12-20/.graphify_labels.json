@@ -1,0 +1,12 @@
+{
+  "1": "maleq-admin/package.json",
+  "3": "backend/package.json",
+  "5": "adminController.js",
+  "7": "orderController.js",
+  "10": "billplzController.js",
+  "11": "package.json",
+  "12": "dashboardConfigController.js",
+  "14": "vercel.json",
+  "15": "tailwind.config.js",
+  "16": "postcss.config.js"
+}

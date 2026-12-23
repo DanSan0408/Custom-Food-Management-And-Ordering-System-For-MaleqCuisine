@@ -1,0 +1,806 @@
+{
+  "backend/config/db.js": {
+    "mtime": 1797836569.1151612,
+    "seen": 1797836688.620049,
+    "ast_hash": "77505f6dec2f04885c7f0a70485b5367",
+    "semantic_hash": ""
+  },
+  "backend/controllers/adminController.js": {
+    "mtime": 1797749149.5565493,
+    "seen": 1797749845.415667,
+    "ast_hash": "f6489faa46a2200ac7d37327c6b17fc0",
+    "semantic_hash": ""
+  },
+  "backend/controllers/authController.js": {
+    "mtime": 1797836551.5654333,
+    "seen": 1797836688.6202161,
+    "ast_hash": "546a7351ae8faa1b0c29abb43e40f7f0",
+    "semantic_hash": ""
+  },
+  "backend/controllers/billplzController.js": {
+    "mtime": 1797658589.6165013,
+    "seen": 1797667913.9550002,
+    "ast_hash": "975f70a753d4f5b0cc20a4f48fd247bb",
+    "semantic_hash": "975f70a753d4f5b0cc20a4f48fd247bb"
+  },
+  "backend/controllers/dashboardConfigController.js": {
+    "mtime": 1797824628.8652267,
+    "seen": 1797824860.463134,
+    "ast_hash": "d789f6d004c14c63ad8d199b4e8dad50",
+    "semantic_hash": ""
+  },
+  "backend/controllers/dashboardController.js": {
+    "mtime": 1793325067.124678,
+    "seen": 1797667913.955002,
+    "ast_hash": "0c70b6f6aa67aaf1ed73904567b2470d",
+    "semantic_hash": "0c70b6f6aa67aaf1ed73904567b2470d"
+  },
+  "backend/controllers/orderController.js": {
+    "mtime": 1797749190.5422416,
+    "seen": 1797749845.415936,
+    "ast_hash": "668e6aeddcdae75c29721071d613dfc7",
+    "semantic_hash": ""
+  },
+  "backend/controllers/paymentController.js": {
+    "mtime": 1793327947.6611507,
+    "seen": 1797667913.955005,
+    "ast_hash": "dd9ff701241dd760ef523bc4c443652d",
+    "semantic_hash": "dd9ff701241dd760ef523bc4c443652d"
+  },
+  "backend/controllers/superadminController.js": {
+    "mtime": 1793325067.1256437,
+    "seen": 1797667913.955007,
+    "ast_hash": "892700763388b5066cb7666f7ff37a1a",
+    "semantic_hash": "892700763388b5066cb7666f7ff37a1a"
+  },
+  "backend/middleware/authMiddleware.js": {
+    "mtime": 1797836551.5552716,
+    "seen": 1797836688.6206028,
+    "ast_hash": "a9cd32b9c65fdabc13bdd0c53e36f9c0",
+    "semantic_hash": ""
+  },
+  "backend/middleware/rateLimit.js": {
+    "mtime": 1793328379.651251,
+    "seen": 1797667913.955009,
+    "ast_hash": "786bcc1de43f591747a73461fcd60c7f",
+    "semantic_hash": "786bcc1de43f591747a73461fcd60c7f"
+  },
+  "backend/middleware/uploadMiddleware.js": {
+    "mtime": 1793325067.1273704,
+    "seen": 1797667913.95501,
+    "ast_hash": "55eecd100e0356340be72a46928b676f",
+    "semantic_hash": "55eecd100e0356340be72a46928b676f"
+  },
+  "backend/migrate_remarks.js": {
+    "mtime": 1793325067.127645,
+    "seen": 1797667913.955012,
+    "ast_hash": "344fea27847281c54efde3ba5436b6cf",
+    "semantic_hash": "344fea27847281c54efde3ba5436b6cf"
+  },
+  "backend/package.json": {
+    "mtime": 1797836582.8642468,
+    "seen": 1797836688.620783,
+    "ast_hash": "e23bebac45f73f9647977ea1f815494f",
+    "semantic_hash": ""
+  },
+  "backend/routes/adminRoutes.js": {
+    "mtime": 1797836582.8156965,
+    "seen": 1797836688.620785,
+    "ast_hash": "4e3cef036d715c9f61cc117fce18f556",
+    "semantic_hash": ""
+  },
+  "backend/routes/authRoutes.js": {
+    "mtime": 1797836551.5713472,
+    "seen": 1797836688.620786,
+    "ast_hash": "b14e5ccc6c1001d911dc48a4eb007f8d",
+    "semantic_hash": ""
+  },
+  "backend/routes/dashboardConfigRoutes.js": {
+    "mtime": 1793325067.745844,
+    "seen": 1797667913.955015,
+    "ast_hash": "f88dc2f3f4c66e271cd995f2eb0a01df",
+    "semantic_hash": "f88dc2f3f4c66e271cd995f2eb0a01df"
+  },
+  "backend/routes/dashboardRoutes.js": {
+    "mtime": 1797836589.6542444,
+    "seen": 1797836688.620853,
+    "ast_hash": "ef283dd247fb3c0da81b9bce913b4649",
+    "semantic_hash": ""
+  },
+  "backend/routes/orderRoutes.js": {
+    "mtime": 1793328379.71977,
+    "seen": 1797667913.9550169,
+    "ast_hash": "5e96d738e5c5e05dd44b64a7d1188893",
+    "semantic_hash": "5e96d738e5c5e05dd44b64a7d1188893"
+  },
+  "backend/routes/paymentRoutes.js": {
+    "mtime": 1797836589.6769953,
+    "seen": 1797836688.620918,
+    "ast_hash": "b7ec37899c4872e89af377056b7699da",
+    "semantic_hash": ""
+  },
+  "backend/routes/superadminRoutes.js": {
+    "mtime": 1793325067.7464201,
+    "seen": 1797667913.955019,
+    "ast_hash": "0b8d96dd551c02726062f049d31ff47b",
+    "semantic_hash": "0b8d96dd551c02726062f049d31ff47b"
+  },
+  "backend/scripts/seed-demo.js": {
+    "mtime": 1793328463.6740596,
+    "seen": 1797667913.95502,
+    "ast_hash": "8a48ca9c89581a4ffcaf93fe563c8088",
+    "semantic_hash": "8a48ca9c89581a4ffcaf93fe563c8088"
+  },
+  "backend/server.js": {
+    "mtime": 1797836569.157253,
+    "seen": 1797836688.6210449,
+    "ast_hash": "e2c34008d4901486f558191165c0228a",
+    "semantic_hash": ""
+  },
+  "backend/test_endpoints.js": {
+    "mtime": 1793325067.7466712,
+    "seen": 1797667913.955022,
+    "ast_hash": "46465cc9d6f1582353f44bac4c3605f1",
+    "semantic_hash": "46465cc9d6f1582353f44bac4c3605f1"
+  },
+  "backend/tests/billplz.test.js": {
+    "mtime": 1797658589.635121,
+    "seen": 1797667913.955023,
+    "ast_hash": "870c0b4078fa77eb0f7ca8996cf06c19",
+    "semantic_hash": "870c0b4078fa77eb0f7ca8996cf06c19"
+  },
+  "backend/tests/integration.test.js": {
+    "mtime": 1797752469.2882462,
+    "seen": 1797752505.460441,
+    "ast_hash": "742a8370df4f8f37026b7711558f1682",
+    "semantic_hash": ""
+  },
+  "backend/utils/deliverySessions.js": {
+    "mtime": 1793325067.7471135,
+    "seen": 1797667913.955025,
+    "ast_hash": "230e05b14ab403a1a0ad704504c30318",
+    "semantic_hash": "230e05b14ab403a1a0ad704504c30318"
+  },
+  "maleq-admin/eslint.config.js": {
+    "mtime": 1793325067.7475598,
+    "seen": 1797667913.955026,
+    "ast_hash": "3aa4b57d7f08181d86bde52a4dcb7f22",
+    "semantic_hash": "3aa4b57d7f08181d86bde52a4dcb7f22"
+  },
+  "maleq-admin/package.json": {
+    "mtime": 1793325067.7483952,
+    "seen": 1797667913.9550269,
+    "ast_hash": "e7dd76e57c37a7429ad9cd3d5ad4a880",
+    "semantic_hash": "e7dd76e57c37a7429ad9cd3d5ad4a880"
+  },
+  "maleq-admin/postcss.config.js": {
+    "mtime": 1793325067.7485442,
+    "seen": 1797667913.955028,
+    "ast_hash": "ef3ba2a81ba19f8ea5ddf625521e96f0",
+    "semantic_hash": "ef3ba2a81ba19f8ea5ddf625521e96f0"
+  },
+  "maleq-admin/src/App.jsx": {
+    "mtime": 1797836556.926945,
+    "seen": 1797836688.621519,
+    "ast_hash": "065c7693a3e3e42df0013872d32937be",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/Cart.jsx": {
+    "mtime": 1797752469.7903001,
+    "seen": 1797752505.460741,
+    "ast_hash": "96b1ddd860a3b0009ae532f8af982356",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/Checkout.jsx": {
+    "mtime": 1797752469.798341,
+    "seen": 1797752505.460743,
+    "ast_hash": "bcb013d2c4bb10d9ca8bede2c7a3b120",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/CustomerOrderingSystem.jsx": {
+    "mtime": 1793688812.9810328,
+    "seen": 1797667913.9550312,
+    "ast_hash": "f88dafa3a0123f343868b10f32d7e8bb",
+    "semantic_hash": "f88dafa3a0123f343868b10f32d7e8bb"
+  },
+  "maleq-admin/src/components/DashboardSections.jsx": {
+    "mtime": 1797825353.715807,
+    "seen": 1797825454.709301,
+    "ast_hash": "ef42a65c5ad7caab779ddabf0aa3031a",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/DeliveryFlow.jsx": {
+    "mtime": 1797752469.8015203,
+    "seen": 1797752505.4608178,
+    "ast_hash": "3eaf17c784333acd20e839acb0ae09be",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/DineInFlow.jsx": {
+    "mtime": 1793688247.4254656,
+    "seen": 1797667913.955034,
+    "ast_hash": "125fd6945cee263f31218c734306fac6",
+    "semantic_hash": "125fd6945cee263f31218c734306fac6"
+  },
+  "maleq-admin/src/components/Header.jsx": {
+    "mtime": 1797833880.8381307,
+    "seen": 1797834868.709355,
+    "ast_hash": "f1fd40ab9bfdc200c46816762637e219",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/Layout.jsx": {
+    "mtime": 1793688247.888925,
+    "seen": 1797667913.955036,
+    "ast_hash": "b26899e237cab0a71b0125864665a135",
+    "semantic_hash": "b26899e237cab0a71b0125864665a135"
+  },
+  "maleq-admin/src/components/MalaysianCoastArt.jsx": {
+    "mtime": 1793351003.4142702,
+    "seen": 1797667913.9550369,
+    "ast_hash": "8936af6b840dae10d39ddacdc2185570",
+    "semantic_hash": "8936af6b840dae10d39ddacdc2185570"
+  },
+  "maleq-admin/src/components/MenuSelector.jsx": {
+    "mtime": 1797752469.805402,
+    "seen": 1797752505.461119,
+    "ast_hash": "a8fa5321158cdb4ea3fd790f2fff0282",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/OrderLine.jsx": {
+    "mtime": 1793687813.6403725,
+    "seen": 1797667913.955039,
+    "ast_hash": "4884447041cdbe9b7b3744c1c3df67f5",
+    "semantic_hash": "4884447041cdbe9b7b3744c1c3df67f5"
+  },
+  "maleq-admin/src/components/OrderManagement.jsx": {
+    "mtime": 1797752469.8073223,
+    "seen": 1797752505.46121,
+    "ast_hash": "3c785fb2847fb3a7a88f03364aff8cbf",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/OrderTypeModal.jsx": {
+    "mtime": 1793328650.9172528,
+    "seen": 1797667913.955041,
+    "ast_hash": "42a22cbd17a88ada08b332153c7aa51f",
+    "semantic_hash": "42a22cbd17a88ada08b332153c7aa51f"
+  },
+  "maleq-admin/src/components/OrderingSystem.jsx": {
+    "mtime": 1793347929.287592,
+    "seen": 1797667913.9550421,
+    "ast_hash": "686fa0265541164038d65912bbaf761f",
+    "semantic_hash": "686fa0265541164038d65912bbaf761f"
+  },
+  "maleq-admin/src/components/PickupFlow.jsx": {
+    "mtime": 1797752469.8088727,
+    "seen": 1797752505.461613,
+    "ast_hash": "836cb0dc71ece87746c895918cfdb188",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/PosTableManager.jsx": {
+    "mtime": 1797752469.8112462,
+    "seen": 1797752505.461615,
+    "ast_hash": "8c64fbd950c13a8a153ea1f5694b0598",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/PosTerminal.jsx": {
+    "mtime": 1797752469.8138273,
+    "seen": 1797752505.461616,
+    "ast_hash": "dd5fc674d5c79463f2b8e41b9c723959",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/ReceiptViewer.jsx": {
+    "mtime": 1797752469.815705,
+    "seen": 1797752505.461618,
+    "ast_hash": "7c3a1324e9f061a22cd3cb04dcca5df6",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/config/landingDefaults.js": {
+    "mtime": 1796097857.6547823,
+    "seen": 1797667913.955046,
+    "ast_hash": "26b86b5e74ca69593c0dba0aeb758fd2",
+    "semantic_hash": "26b86b5e74ca69593c0dba0aeb758fd2"
+  },
+  "maleq-admin/src/context/OrderContext.jsx": {
+    "mtime": 1793328650.9119935,
+    "seen": 1797667913.955047,
+    "ast_hash": "34b95478e3610d00d8ac9b97ed254ab0",
+    "semantic_hash": "34b95478e3610d00d8ac9b97ed254ab0"
+  },
+  "maleq-admin/src/context/orderContextValue.js": {
+    "mtime": 1793328650.9116046,
+    "seen": 1797667913.9550478,
+    "ast_hash": "a58141f95289d3be0f4bbc08ee06db03",
+    "semantic_hash": "a58141f95289d3be0f4bbc08ee06db03"
+  },
+  "maleq-admin/src/main.jsx": {
+    "mtime": 1793328650.912455,
+    "seen": 1797667913.955049,
+    "ast_hash": "e13723e2574429d9a6d849727e3ff695",
+    "semantic_hash": "e13723e2574429d9a6d849727e3ff695"
+  },
+  "maleq-admin/src/pages/AddAdmin.jsx": {
+    "mtime": 1797752469.826959,
+    "seen": 1797752505.4625778,
+    "ast_hash": "a203c92816f6bfda394b262ec7cdaffc",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/AdminDashboard.jsx": {
+    "mtime": 1797836618.473394,
+    "seen": 1797836688.624009,
+    "ast_hash": "721aab2112124da9e40240a95182baa8",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/CompanyStoryPage.jsx": {
+    "mtime": 1797824793.786557,
+    "seen": 1797824860.4796522,
+    "ast_hash": "54a06f81e8620a4730e8d9229b63f99f",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/CustomerDashboard.jsx": {
+    "mtime": 1793688250.4721632,
+    "seen": 1797667913.9550521,
+    "ast_hash": "2ee2b77f093349ca9f544002a7eb9192",
+    "semantic_hash": "2ee2b77f093349ca9f544002a7eb9192"
+  },
+  "maleq-admin/src/pages/CustomerOrders.jsx": {
+    "mtime": 1797752469.831571,
+    "seen": 1797752505.46278,
+    "ast_hash": "0692869ba2bcf62ad16e2b652b0afb06",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/CustomerRegister.jsx": {
+    "mtime": 1797752469.8323674,
+    "seen": 1797752505.462785,
+    "ast_hash": "b4800712fd3269bd1602d8ee11e3641a",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/DashboardDesigner.jsx": {
+    "mtime": 1797834848.3559995,
+    "seen": 1797834868.711591,
+    "ast_hash": "df57052f85062c8069476e281daf5210",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/InviteAdmin.jsx": {
+    "mtime": 1797752469.8398035,
+    "seen": 1797752505.462792,
+    "ast_hash": "9c1ab382c1bac1a3ba4218e3e4c2b020",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/Login.jsx": {
+    "mtime": 1797836556.9350758,
+    "seen": 1797836688.6245,
+    "ast_hash": "d9ac6a88906e4a6443dd87d8f51707ee",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/MenuManagement.jsx": {
+    "mtime": 1797824736.1202674,
+    "seen": 1797824860.4805388,
+    "ast_hash": "e67614462881e1baa8d23559c05e6fd3",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/OrderTracking.jsx": {
+    "mtime": 1797752469.8417425,
+    "seen": 1797752505.462802,
+    "ast_hash": "93987f08b1c7fd4de5ffb3b991a668a7",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/PaymentManagement.jsx": {
+    "mtime": 1797752469.8424885,
+    "seen": 1797752505.462805,
+    "ast_hash": "d141085fa031f561f96b63f9f7642fa7",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/RestaurantManagement.jsx": {
+    "mtime": 1797752469.843143,
+    "seen": 1797752505.462809,
+    "ast_hash": "b4d62328826f74827a55bb53016bf0d1",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/SessionManagement.jsx": {
+    "mtime": 1797752469.8437436,
+    "seen": 1797752505.462812,
+    "ast_hash": "7137be2a8ba6ceff2837b00334a650ef",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/SuperAdminDashboard.jsx": {
+    "mtime": 1797752469.8443227,
+    "seen": 1797752505.462816,
+    "ast_hash": "2c1e3c19da4e10319a73ad0b18badbf9",
+    "semantic_hash": ""
+  },
+  "maleq-admin/tailwind.config.js": {
+    "mtime": 1793688251.741712,
+    "seen": 1797667913.9550662,
+    "ast_hash": "f9780ad6e5df3707e1b3fe6f2be66693",
+    "semantic_hash": "f9780ad6e5df3707e1b3fe6f2be66693"
+  },
+  "maleq-admin/vite.config.js": {
+    "mtime": 1793325067.764593,
+    "seen": 1797667913.955067,
+    "ast_hash": "88439104b3c207f17d33ef3160e3b080",
+    "semantic_hash": "88439104b3c207f17d33ef3160e3b080"
+  },
+  "package.json": {
+    "mtime": 1793325067.7648404,
+    "seen": 1797667913.9550679,
+    "ast_hash": "3d70dda7c2170d7fa25c403f73bf9a02",
+    "semantic_hash": "3d70dda7c2170d7fa25c403f73bf9a02"
+  },
+  "vercel.json": {
+    "mtime": 1793325067.7649283,
+    "seen": 1797667913.9550688,
+    "ast_hash": "d63096302bc45e3513563207c9ac83b2",
+    "semantic_hash": "d63096302bc45e3513563207c9ac83b2"
+  },
+  "backend/controllers/analyticsController.js": {
+    "mtime": 1797749225.0155659,
+    "seen": 1797749845.415669,
+    "ast_hash": "d0eabf42fa751a593980340d55b81e38",
+    "semantic_hash": ""
+  },
+  "backend/tests/canvasAndAnalytics.test.js": {
+    "mtime": 1797749245.5862644,
+    "seen": 1797749845.417071,
+    "ast_hash": "c9ca3018ed96a977c4139a2f9b0c5ceb",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/canvas/BrandStyleInjector.jsx": {
+    "mtime": 1797749386.1677747,
+    "seen": 1797749845.41869,
+    "ast_hash": "24032272eee1ef2b2c1ca51300665b41",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/canvas/CanvasBlockRenderer.jsx": {
+    "mtime": 1797833858.9963784,
+    "seen": 1797834868.7103791,
+    "ast_hash": "b1079db451255763ea86ccc0ecd10030",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/canvas/CanvasInspector.jsx": {
+    "mtime": 1797834821.0834708,
+    "seen": 1797834868.710381,
+    "ast_hash": "d1cf4024f52ac7f0229723db88d81c5f",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/canvas/CanvasPageRenderer.jsx": {
+    "mtime": 1797825476.647712,
+    "seen": 1797834868.7103832,
+    "ast_hash": "ac8ad9fb8187eae468fb70f3181b9f83",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/canvas/SectionGridStage.jsx": {
+    "mtime": 1797749386.290067,
+    "seen": 1797749845.418696,
+    "ast_hash": "1258d12da0ef02246bf0ea32b03a6bf6",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/pos/PosReceiptPrint.jsx": {
+    "mtime": 1797749581.1845016,
+    "seen": 1797749845.4186969,
+    "ast_hash": "839d4056ed1acffe50b23a1fd0212d2c",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/components/pos/PosSplitBillModal.jsx": {
+    "mtime": 1797749581.1918252,
+    "seen": 1797749845.418698,
+    "ast_hash": "b51a8d847b883d3480e6670d84f22495",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/config/canvasDefaults.js": {
+    "mtime": 1797825425.0182536,
+    "seen": 1797825454.710816,
+    "ast_hash": "e37933521bf411dcc3ef100b611a5a0a",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/AnalyticsDashboard.jsx": {
+    "mtime": 1797752469.8294694,
+    "seen": 1797752505.4625869,
+    "ast_hash": "9afa76702e6346e9ef2fcc51ae0b32e9",
+    "semantic_hash": ""
+  },
+  "ARCHITECTURE.md": {
+    "mtime": 1793325067.086083,
+    "seen": 1797749845.420206,
+    "ast_hash": "a0fb4b80d04d000b39979173e561652b",
+    "semantic_hash": ""
+  },
+  "DASHBOARD_IMPLEMENTATION.md": {
+    "mtime": 1793325067.08716,
+    "seen": 1797749845.4202082,
+    "ast_hash": "4a3990c6d33b6aa1d99a7995dbad74b9",
+    "semantic_hash": ""
+  },
+  "DOCS_INDEX.md": {
+    "mtime": 1793325067.0877988,
+    "seen": 1797749845.420209,
+    "ast_hash": "821d56acb71337596978b365378af644",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1793325067.0886474,
+    "seen": 1797749845.420212,
+    "ast_hash": "a3b8c774dac5730f7a7b900818426647",
+    "semantic_hash": ""
+  },
+  "STATE.md": {
+    "mtime": 1796098197.5171442,
+    "seen": 1797749845.420213,
+    "ast_hash": "ae2101d9ab2070a9c6415cf7a50b07f1",
+    "semantic_hash": ""
+  },
+  "docs/implementation-plan.md": {
+    "mtime": 1793326986.1066408,
+    "seen": 1797749845.420214,
+    "ast_hash": "e773ce00fa561f5393049b193dc6bb7a",
+    "semantic_hash": ""
+  },
+  "docs/manual-testing.md": {
+    "mtime": 1793328923.7324767,
+    "seen": 1797749845.4202151,
+    "ast_hash": "6b27b022139f8545317e48c74c5d9477",
+    "semantic_hash": ""
+  },
+  "docs/reference.html": {
+    "mtime": 1793677658.3339324,
+    "seen": 1797749845.420216,
+    "ast_hash": "0f3eb568e1425cc0df802653fa64e1dd",
+    "semantic_hash": ""
+  },
+  "docs/theme-recommendations.md": {
+    "mtime": 1793326630.2278724,
+    "seen": 1797749845.4202182,
+    "ast_hash": "d537ff412be4189a9c9b17378761e83f",
+    "semantic_hash": ""
+  },
+  "maleq-admin/README.md": {
+    "mtime": 1793325067.7474635,
+    "seen": 1797749845.420219,
+    "ast_hash": "a28dc4cb878325f3e9e5649f3e1469ac",
+    "semantic_hash": ""
+  },
+  "maleq-admin/index.html": {
+    "mtime": 1797824628.9484076,
+    "seen": 1797824860.483835,
+    "ast_hash": "be39bfdabbeec9776248d1a9045ce1d4",
+    "semantic_hash": ""
+  },
+  "mockup.html": {
+    "mtime": 1793325067.764721,
+    "seen": 1797749845.420222,
+    "ast_hash": "43bae185d683ecf78aaa22b00a99d340",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/1783246140763-317098077.jpeg": {
+    "mtime": 1793325067.7344995,
+    "seen": 1797749845.420223,
+    "ast_hash": "054454225c2b8addd524970112e51137",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/1784517206669-424465277.jpeg": {
+    "mtime": 1793325067.7346733,
+    "seen": 1797749845.420224,
+    "ast_hash": "6a8d0e3988f101e8ea9a55d6f59c0073",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1779176412156-856368170.png": {
+    "mtime": 1793325067.7367685,
+    "seen": 1797749845.420225,
+    "ast_hash": "8b7faec9b3be07b67a4530b97710aa7d",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1779176474597-716428766.png": {
+    "mtime": 1793325067.7372007,
+    "seen": 1797749845.420226,
+    "ast_hash": "8b7faec9b3be07b67a4530b97710aa7d",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1779176611118-58045934.png": {
+    "mtime": 1793325067.7378452,
+    "seen": 1797749845.420227,
+    "ast_hash": "8b7faec9b3be07b67a4530b97710aa7d",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1779178226132-797530419.jpg": {
+    "mtime": 1793325067.73807,
+    "seen": 1797749845.4202292,
+    "ast_hash": "0057fdf761e57f626cdc3f7156e283ac",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1779183442349-695233160.png": {
+    "mtime": 1793325067.738553,
+    "seen": 1797749845.42023,
+    "ast_hash": "4502b5289f1a4f445523510f86c10083",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1779183454395-622572766.png": {
+    "mtime": 1793325067.738856,
+    "seen": 1797749845.4202309,
+    "ast_hash": "d38e975952b4e07e4e0558d668b760ed",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1780897676282-835519150.png": {
+    "mtime": 1793325067.7393522,
+    "seen": 1797749845.4202318,
+    "ast_hash": "c4ea28f6ab3d3477a6b3bcbf04f427ce",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1780921477276-611575426.jpg": {
+    "mtime": 1793325067.7394903,
+    "seen": 1797749845.420233,
+    "ast_hash": "0057fdf761e57f626cdc3f7156e283ac",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1784214613385-676163787.jpg": {
+    "mtime": 1793325067.7436297,
+    "seen": 1797749845.420234,
+    "ast_hash": "735294bcb94bf547af27e5f610cafddc",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1784214622393-176369745.jpeg": {
+    "mtime": 1793325067.7440667,
+    "seen": 1797749845.420236,
+    "ast_hash": "a195209553eb5f0b4edee2cfd8c69cb4",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1784214629608-576263079.jpeg": {
+    "mtime": 1793325067.7443318,
+    "seen": 1797749845.420237,
+    "ast_hash": "6a8d0e3988f101e8ea9a55d6f59c0073",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1784214636322-948957360.jpeg": {
+    "mtime": 1793325067.7446988,
+    "seen": 1797749845.420238,
+    "ast_hash": "c824035bd0a34189ad8635d2a26bbed0",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1784214643183-273663658.jpeg": {
+    "mtime": 1793325067.7449124,
+    "seen": 1797749845.4202392,
+    "ast_hash": "0f07691643c32c625600cb7d5d7b56f1",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1784214694154-291226267.jpg": {
+    "mtime": 1793325067.7451475,
+    "seen": 1797749845.42024,
+    "ast_hash": "b2ffb41ea8987f2895cf7619e9e7b2c5",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1784464190077-618774628.jpg": {
+    "mtime": 1793325067.745339,
+    "seen": 1797749845.4202409,
+    "ast_hash": "b2ffb41ea8987f2895cf7619e9e7b2c5",
+    "semantic_hash": ""
+  },
+  "backend/public/uploads/dashboard-1784516999668-128475990.jpeg": {
+    "mtime": 1793325067.7454858,
+    "seen": 1797749845.4202418,
+    "ast_hash": "6a8d0e3988f101e8ea9a55d6f59c0073",
+    "semantic_hash": ""
+  },
+  "maleq-admin/public/favicon.svg": {
+    "mtime": 1793325067.748795,
+    "seen": 1797749845.420243,
+    "ast_hash": "7e840862161341271697daa99a40d76b",
+    "semantic_hash": ""
+  },
+  "maleq-admin/public/icons.svg": {
+    "mtime": 1793325067.7490385,
+    "seen": 1797749845.420244,
+    "ast_hash": "3b4fcfcf393eca4d264dca4a4663bc37",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/assets/food1.jpg": {
+    "mtime": 1793325067.7505045,
+    "seen": 1797749845.4202461,
+    "ast_hash": "735294bcb94bf547af27e5f610cafddc",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/assets/food2.jpeg": {
+    "mtime": 1793325067.750787,
+    "seen": 1797749845.420247,
+    "ast_hash": "a195209553eb5f0b4edee2cfd8c69cb4",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/assets/food3.jpeg": {
+    "mtime": 1793325067.7510142,
+    "seen": 1797749845.420248,
+    "ast_hash": "6a8d0e3988f101e8ea9a55d6f59c0073",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/assets/food4.jpeg": {
+    "mtime": 1793325067.753682,
+    "seen": 1797749845.420249,
+    "ast_hash": "c824035bd0a34189ad8635d2a26bbed0",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/assets/food5.jpeg": {
+    "mtime": 1793325067.753883,
+    "seen": 1797749845.4202502,
+    "ast_hash": "0f07691643c32c625600cb7d5d7b56f1",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/assets/hero.png": {
+    "mtime": 1793325067.7583477,
+    "seen": 1797749845.420251,
+    "ast_hash": "aead493361b27e7510691c5d7072dfc1",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/assets/logoMain.jpg": {
+    "mtime": 1793325067.7587566,
+    "seen": 1797749845.4202518,
+    "ast_hash": "b2ffb41ea8987f2895cf7619e9e7b2c5",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/assets/react.svg": {
+    "mtime": 1793325067.7589564,
+    "seen": 1797749845.420253,
+    "ast_hash": "f0402b67b6ce880f65666bb49e841696",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/assets/vite.svg": {
+    "mtime": 1793325067.7591333,
+    "seen": 1797749845.420254,
+    "ast_hash": "9960a24288958394ac50e57ff638b036",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/context/PageTransitionContext.jsx": {
+    "mtime": 1797824746.8602486,
+    "seen": 1797824860.478446,
+    "ast_hash": "9bf7412ced43a9e8dac7642381df94d2",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/utils/imageAutoFit.js": {
+    "mtime": 1797824715.3746498,
+    "seen": 1797824860.481735,
+    "ast_hash": "b289f2442fb8fbfff42f2b4124d46b2a",
+    "semantic_hash": ""
+  },
+  "backend/config/permissions.js": {
+    "mtime": 1797836551.5187569,
+    "seen": 1797836688.620053,
+    "ast_hash": "a658add4f4c2696e7029405e3039fe25",
+    "semantic_hash": ""
+  },
+  "backend/controllers/iamController.js": {
+    "mtime": 1797836569.1294584,
+    "seen": 1797836688.6204102,
+    "ast_hash": "92e34832689d5fa609f64ffd052526bf",
+    "semantic_hash": ""
+  },
+  "backend/routes/iamRoutes.js": {
+    "mtime": 1797836569.1509068,
+    "seen": 1797836688.620854,
+    "ast_hash": "2299bcf5dd032059e504bbe2b3bb666a",
+    "semantic_hash": ""
+  },
+  "backend/tests/iam.test.js": {
+    "mtime": 1797836582.8801823,
+    "seen": 1797836688.6212301,
+    "ast_hash": "386bad83c68061876e801f165ec04826",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/context/AuthContext.jsx": {
+    "mtime": 1797836627.2279553,
+    "seen": 1797836688.6236532,
+    "ast_hash": "aeefcb90a06b5cf58acb0ca4ff18e057",
+    "semantic_hash": ""
+  },
+  "maleq-admin/src/pages/IamManagement.jsx": {
+    "mtime": 1797836618.4873927,
+    "seen": 1797836688.624427,
+    "ast_hash": "a99138ca0d256a6ffcfd4aa37742431b",
+    "semantic_hash": ""
+  },
+  "backend/package-lock.json": {
+    "mtime": 1793325067.7339566,
+    "seen": 1797749845.420255,
+    "ast_hash": "8a86af0314ba26fc39dc98c993451e40",
+    "semantic_hash": ""
+  },
+  "maleq-admin/package-lock.json": {
+    "mtime": 1793327699.4973648,
+    "seen": 1797749845.420257,
+    "ast_hash": "bcd50152a63c254886a4a018e6e0df9c",
+    "semantic_hash": ""
+  }
+}

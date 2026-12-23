@@ -222,6 +222,30 @@ function normalizePhoneValue(value) {
     return String(value || '').replace(/[^0-9]/g, '');
 }
 
+function computeOrderFinancials({ items, discountAmount = 0, isAdmin = false }) {
+    const safeItems = Array.isArray(items) ? items : [];
+    const subtotal = Number(
+        safeItems.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0).toFixed(2)
+    );
+    const totalCogs = Number(
+        safeItems.reduce((sum, item) => sum + Number(item.unit_cost || 0) * Number(item.quantity || 0), 0).toFixed(2)
+    );
+
+    let appliedDiscount = 0;
+    if (isAdmin && discountAmount !== undefined && discountAmount !== null && discountAmount !== '') {
+        const parsed = Number(discountAmount);
+        if (!Number.isFinite(parsed) || parsed < 0 || parsed > subtotal) {
+            throw new Error('Invalid discount amount');
+        }
+        appliedDiscount = Number(parsed.toFixed(2));
+    }
+
+    const total = Number(Math.max(0, subtotal - appliedDiscount).toFixed(2));
+    return { subtotal, appliedDiscount, total, totalCogs };
+}
+
+exports.computeOrderFinancials = computeOrderFinancials;
+
 // Get all menu items
 exports.getMenuItems = async (req, res) => {
     try {
@@ -366,15 +390,19 @@ exports.createOrder = async (req, res) => {
         }
 
         // Calculate totals
-        let subtotal = 0;
+        const isAdmin = req.userRole === 'admin' || req.userRole === 'superadmin';
         const orderItemsData = [];
         const hasIsAvailable = await tableHasColumn('menu_items', 'is_available');
+        const hasCostPriceColumn = await tableHasColumn('menu_items', 'cost_price');
         const hasTrackingTokenColumn = await tableHasColumn('orders', 'tracking_token');
         const trackingToken = hasTrackingTokenColumn ? crypto.randomUUID().replace(/-/g, '') : null;
 
         const hasOrderNumberColumn = await tableHasColumn('orders', 'order_number');
         const hasDineInTimeColumn = await tableHasColumn('orders', 'dine_in_time');
         const hasDineInPaxColumn = await tableHasColumn('orders', 'dine_in_pax');
+        const hasDiscountAmountColumn = await tableHasColumn('orders', 'discount_amount');
+        const hasDiscountLabelColumn = await tableHasColumn('orders', 'discount_label');
+        const hasUnitCostColumn = await tableHasColumn('order_items', 'unit_cost');
         let orderNumber = null;
         if (hasOrderNumberColumn) {
             const [maxResult] = await connection.query(
@@ -395,14 +423,15 @@ exports.createOrder = async (req, res) => {
             orderNumber = `${orderPrefix}${String(nextNum).padStart(3, '0')}`;
         }
 
+        const menuSelectCols = hasCostPriceColumn ? 'id, price, cost_price' : 'id, price';
         for (const item of items) {
             const [menuItems] = hasIsAvailable
                 ? await connection.query(
-                    'SELECT id, price FROM menu_items WHERE id = ? AND is_available = TRUE',
+                    `SELECT ${menuSelectCols} FROM menu_items WHERE id = ? AND is_available = TRUE`,
                     [item.menu_item_id]
                 )
                 : await connection.query(
-                    'SELECT id, price FROM menu_items WHERE id = ?',
+                    `SELECT ${menuSelectCols} FROM menu_items WHERE id = ?`,
                     [item.menu_item_id]
                 );
 
@@ -410,20 +439,25 @@ exports.createOrder = async (req, res) => {
                 throw new Error(`Menu item ${item.menu_item_id} not found or unavailable`);
             }
 
-            const price = menuItems[0].price;
-            const itemTotal = price * item.quantity;
-            subtotal += itemTotal;
+            const price = Number(menuItems[0].price);
+            const unitCost = hasCostPriceColumn ? Number(menuItems[0].cost_price || 0) : 0;
 
             orderItemsData.push({
                 menu_item_id: item.menu_item_id,
-                quantity: item.quantity,
+                quantity: Number(item.quantity),
                 price,
+                unit_cost: unitCost,
                 remarks: item.remarks || null
             });
         }
 
-        // Calculate total (no tax/fees for now, as per requirements)
-        const total = subtotal;
+        const { subtotal, appliedDiscount, total } = computeOrderFinancials({
+            items: orderItemsData,
+            discountAmount: req.body.discountAmount,
+            isAdmin
+        });
+        const discountLabel = isAdmin && req.body.discountLabel ? String(req.body.discountLabel).slice(0, 80) : null;
+        const paymentStatusValue = isAdmin && req.body.markPaid === true ? 'paid' : 'pending';
 
         // Create order
         const orderColumns = [
@@ -473,7 +507,17 @@ exports.createOrder = async (req, res) => {
 
         if (hasPaymentStatusColumn) {
             orderColumns.push('payment_status');
-            orderValues.push('pending');
+            orderValues.push(paymentStatusValue);
+        }
+
+        if (hasDiscountAmountColumn) {
+            orderColumns.push('discount_amount');
+            orderValues.push(appliedDiscount);
+        }
+
+        if (hasDiscountLabelColumn) {
+            orderColumns.push('discount_label');
+            orderValues.push(discountLabel);
         }
 
         if (hasTrackingTokenColumn) {
@@ -495,10 +539,21 @@ exports.createOrder = async (req, res) => {
 
         // Insert order items
         for (const item of orderItemsData) {
-            await connection.query(
-                'INSERT INTO order_items (order_id, menu_item_id, quantity, price, remarks) VALUES (?, ?, ?, ?, ?)',
-                [orderId, item.menu_item_id, item.quantity, item.price, item.remarks]
-            );
+            if (hasUnitCostColumn) {
+                await connection.query(
+                    'INSERT INTO order_items (order_id, menu_item_id, quantity, price, unit_cost, remarks) VALUES (?, ?, ?, ?, ?, ?)',
+                    [orderId, item.menu_item_id, item.quantity, item.price, item.unit_cost, item.remarks]
+                );
+            } else {
+                await connection.query(
+                    'INSERT INTO order_items (order_id, menu_item_id, quantity, price, remarks) VALUES (?, ?, ?, ?, ?)',
+                    [orderId, item.menu_item_id, item.quantity, item.price, item.remarks]
+                );
+            }
+        }
+
+        if (orderType === 'dine_in' && tableNumber) {
+            await connection.query("UPDATE pos_tables SET status = 'occupied' WHERE id = ?", [tableNumber]).catch(() => {});
         }
 
         await connection.commit();
@@ -517,7 +572,10 @@ exports.createOrder = async (req, res) => {
                 customerPhone,
                 customerEmail,
                 subtotal,
+                discount_amount: appliedDiscount,
+                discount_label: discountLabel,
                 total,
+                payment_status: paymentStatusValue,
                 status: 'pending',
                 statusLabel: getStatusLabel(orderType, 'pending')
             }
@@ -831,5 +889,179 @@ exports.deleteOrder = async (req, res) => {
         res.status(200).json({ success: true, message: 'Order deleted successfully' });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+exports.appendOrderItems = async (req, res) => {
+    const connection = await pool.getConnection();
+    try {
+        const { orderId } = req.params;
+        const { items } = req.body || {};
+
+        if (!Array.isArray(items) || items.length === 0 || items.length > 50 || items.some((item) => (
+            !Number.isSafeInteger(Number(item.menu_item_id)) ||
+            Number(item.menu_item_id) <= 0 ||
+            !Number.isSafeInteger(Number(item.quantity)) ||
+            Number(item.quantity) < 1 ||
+            Number(item.quantity) > 100 ||
+            (item.remarks && (typeof item.remarks !== 'string' || item.remarks.length > 255))
+        ))) {
+            return res.status(400).json({ success: false, message: 'Invalid order items' });
+        }
+
+        await connection.beginTransaction();
+
+        const [orders] = await connection.query('SELECT * FROM orders WHERE id = ? FOR UPDATE', [orderId]);
+        if (orders.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: 'Order not found' });
+        }
+
+        const order = orders[0];
+        if (['completed', 'cancelled'].includes(order.status)) {
+            await connection.rollback();
+            return res.status(400).json({ success: false, message: 'Cannot add items to a completed or cancelled order' });
+        }
+
+        const hasCostPriceColumn = await tableHasColumn('menu_items', 'cost_price');
+        const hasUnitCostColumn = await tableHasColumn('order_items', 'unit_cost');
+        const menuSelectCols = hasCostPriceColumn ? 'id, price, cost_price' : 'id, price';
+
+        for (const item of items) {
+            const [menuItems] = await connection.query(
+                `SELECT ${menuSelectCols} FROM menu_items WHERE id = ?`,
+                [item.menu_item_id]
+            );
+            if (menuItems.length === 0) {
+                await connection.rollback();
+                return res.status(400).json({ success: false, message: `Menu item ${item.menu_item_id} not found` });
+            }
+
+            const price = Number(menuItems[0].price);
+            const unitCost = hasCostPriceColumn ? Number(menuItems[0].cost_price || 0) : 0;
+
+            if (hasUnitCostColumn) {
+                await connection.query(
+                    'INSERT INTO order_items (order_id, menu_item_id, quantity, price, unit_cost, remarks) VALUES (?, ?, ?, ?, ?, ?)',
+                    [order.id, item.menu_item_id, Number(item.quantity), price, unitCost, item.remarks || null]
+                );
+            } else {
+                await connection.query(
+                    'INSERT INTO order_items (order_id, menu_item_id, quantity, price, remarks) VALUES (?, ?, ?, ?, ?)',
+                    [order.id, item.menu_item_id, Number(item.quantity), price, item.remarks || null]
+                );
+            }
+        }
+
+        const [sumRows] = await connection.query(
+            'SELECT COALESCE(SUM(price * quantity), 0) AS subtotal FROM order_items WHERE order_id = ?',
+            [order.id]
+        );
+        const subtotal = Number(Number(sumRows[0]?.subtotal || 0).toFixed(2));
+        const existingDiscount = Number(order.discount_amount || 0);
+        const total = Number(Math.max(0, subtotal - existingDiscount).toFixed(2));
+        const nextStatus = order.status === 'ready' ? 'preparing' : order.status;
+
+        await connection.query(
+            'UPDATE orders SET subtotal = ?, total = ?, status = ? WHERE id = ?',
+            [subtotal, total, nextStatus, order.id]
+        );
+
+        await connection.commit();
+
+        const [updatedOrders] = await pool.query('SELECT * FROM orders WHERE id = ?', [order.id]);
+        const [orderItems] = await pool.query(
+            `SELECT oi.id, oi.quantity, oi.price, oi.remarks, mi.name, mi.description, mi.image_url
+             FROM order_items oi
+             JOIN menu_items mi ON oi.menu_item_id = mi.id
+             WHERE oi.order_id = ?`,
+            [order.id]
+        );
+
+        res.status(200).json({
+            success: true,
+            order: decorateOrder(updatedOrders[0], orderItems)
+        });
+    } catch (error) {
+        await connection.rollback().catch(() => {});
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        connection.release();
+    }
+};
+
+exports.settleOrder = async (req, res) => {
+    const connection = await pool.getConnection();
+    try {
+        const { orderId } = req.params;
+        const {
+            paymentMethod = 'cash',
+            discountAmount,
+            discountLabel,
+            completeOrder = true
+        } = req.body || {};
+
+        if (!['cash', 'qr_code', 'gateway'].includes(paymentMethod)) {
+            return res.status(400).json({ success: false, message: 'Invalid payment method' });
+        }
+
+        await connection.beginTransaction();
+
+        const [orders] = await connection.query('SELECT * FROM orders WHERE id = ? FOR UPDATE', [orderId]);
+        if (orders.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: 'Order not found' });
+        }
+
+        const order = orders[0];
+        const subtotal = Number(Number(order.subtotal || 0).toFixed(2));
+        let appliedDiscount = Number(Number(order.discount_amount || 0).toFixed(2));
+
+        if (discountAmount !== undefined && discountAmount !== null && discountAmount !== '') {
+            const parsedDiscount = Number(discountAmount);
+            if (!Number.isFinite(parsedDiscount) || parsedDiscount < 0 || parsedDiscount > subtotal) {
+                await connection.rollback();
+                return res.status(400).json({ success: false, message: 'Invalid discount amount' });
+            }
+            appliedDiscount = Number(parsedDiscount.toFixed(2));
+        }
+
+        const finalDiscountLabel = discountLabel !== undefined
+            ? (discountLabel ? String(discountLabel).slice(0, 80) : null)
+            : (order.discount_label || null);
+        const total = Number(Math.max(0, subtotal - appliedDiscount).toFixed(2));
+        const nextStatus = completeOrder ? 'completed' : order.status;
+
+        await connection.query(
+            `UPDATE orders
+             SET payment_method = ?,
+                 payment_status = 'paid',
+                 discount_amount = ?,
+                 discount_label = ?,
+                 total = ?,
+                 status = ?
+             WHERE id = ?`,
+            [paymentMethod, appliedDiscount, finalDiscountLabel, total, nextStatus, order.id]
+        );
+
+        if (completeOrder && order.table_number) {
+            await connection.query("UPDATE pos_tables SET status = 'available' WHERE id = ?", [order.table_number]).catch(() => {});
+        }
+
+        await connection.commit();
+
+        res.status(200).json({
+            success: true,
+            orderId: order.id,
+            total,
+            discount_amount: appliedDiscount,
+            payment_status: 'paid',
+            status: nextStatus
+        });
+    } catch (error) {
+        await connection.rollback().catch(() => {});
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        connection.release();
     }
 };

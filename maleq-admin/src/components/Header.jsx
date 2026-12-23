@@ -1,36 +1,40 @@
 import { useMemo, useState, useContext, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { OrderContext } from '../context/orderContextValue';
+import { usePageTransition } from '../context/PageTransitionContext';
+import logoMain from '../assets/logoMain.jpg';
 
-export default function Header({ pageTitle = 'Dashboard' }) {
+export default function Header() {
     const navigate = useNavigate();
     const location = useLocation();
+    const { navigateWithMelt } = usePageTransition();
     const { setCurrentStep, cart } = useContext(OrderContext);
     const [avatarOpen, setAvatarOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [announcement, setAnnouncement] = useState('Freshly prepared meals · Delivery lunch 11:30–13:00 & evening 14:00–16:00 · Open daily until 10pm');
-    const [showAnnouncement, setShowAnnouncement] = useState(true);
+    const [announcement, setAnnouncement] = useState('');
+    const [showAnnouncement, setShowAnnouncement] = useState(false);
 
     useEffect(() => {
         const fetchConfig = async () => {
             try {
-                const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+                const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
                 const res = await fetch(`${API_BASE}/api/dashboard/config`);
                 if (res.ok) {
                     const data = await res.json();
                     if (data.landing?.announcementText) {
                         setAnnouncement(data.landing.announcementText);
                     }
-                    if (data.landing?.showAnnouncement !== undefined) {
-                        setShowAnnouncement(data.landing.showAnnouncement);
-                    }
+                    setShowAnnouncement(data.landing?.showAnnouncement === true);
                 }
-            } catch (err) {
-                // Keep default
+            } catch {
+                // Keep clean default (announcement hidden)
             }
         };
         fetchConfig();
     }, []);
+
+    const isStoryPage = location.pathname === '/customer/story';
+    const isHomePage = location.pathname === '/customer/dashboard' || location.pathname === '/';
 
     const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
     const role = localStorage.getItem('role');
@@ -54,52 +58,92 @@ export default function Header({ pageTitle = 'Dashboard' }) {
         navigate('/customer/dashboard');
     };
 
+    const handleMeltClick = (e, to) => {
+        e.preventDefault();
+        setMobileMenuOpen(false);
+        navigateWithMelt(to);
+    };
+
+    const navClasses = isStoryPage
+        ? 'bg-[#FBF7F0]/95 border-[#261E18]/15 text-[#261E18]'
+        : 'bg-[#141210]/95 border-[#FAF6EE]/15 text-[#FAF6EE]';
+
+    const linkBase = isStoryPage
+        ? 'text-[#75685C] hover:text-[#261E18] border-b-[3px] border-transparent'
+        : 'text-[#FAF6EE]/75 hover:text-[#FAF6EE] border-b-[3px] border-transparent';
+
+    const linkActive = isStoryPage
+        ? 'text-[#261E18] border-b-[3px] border-[#B8431B]'
+        : 'text-[#FAF6EE] border-b-[3px] border-[#E8A317]';
+
     return (
         <>
-            {/* Top Announcement Bar from reference.html */}
-            {showAnnouncement && (
+            {showAnnouncement && announcement && (
                 <div className="ann" id="promo">
                     {announcement}
                 </div>
             )}
 
-            {/* Main Navigation Bar */}
-            <nav className="nav">
-                {/* Brand Logo & Name */}
+            <nav
+                className={`sticky top-0 z-40 h-[70px] backdrop-blur-md border-b transition-colors duration-300 ${navClasses}`}
+            >
+                <div className="max-w-[1320px] h-full mx-auto px-6 flex items-center justify-between gap-5">
+                {/* Brand Logo & Desktop Navigation */}
                 <div className="flex items-center gap-8">
-                    <Link to="/customer/dashboard" className="logo" style={{ textDecoration: 'none' }}>
-                        <i>
-                            <svg className="ic" style={{ fill: 'currentColor', stroke: 'none' }} viewBox="0 0 24 24">
-                                <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" />
-                            </svg>
-                        </i>
-                        <span id="brand">Maleq Cuisine</span>
-                    </Link>
-
-                    {/* Desktop Navigation Links (Preserved original routes) */}
-                    <ul className="hidden md:flex">
-                        <li>
-                            <Link
-                                to="/customer/dashboard"
-                                className={location.pathname === '/customer/dashboard' ? 'font-semibold text-[var(--ink)]' : ''}
+                    <a
+                        href="/customer/dashboard"
+                        onClick={(e) => handleMeltClick(e, '/customer/dashboard')}
+                        className="flex items-center gap-3 no-underline shrink-0"
+                    >
+                        <span className="w-[46px] h-[46px] rounded-full overflow-hidden border-2 border-[#E8A317] shadow-[0_0_0_2px_rgba(217,59,24,0.55)] bg-[#FAF6EE] shrink-0">
+                            <img
+                                src={logoMain}
+                                alt="Nasi Kukus Maleq"
+                                className="w-full h-full object-cover"
+                            />
+                        </span>
+                        <span className="flex flex-col leading-none">
+                            <span
+                                id="brand"
+                                className={`font-black text-[1.35rem] uppercase tracking-[0.04em] ${isStoryPage ? 'text-[#261E18]' : 'text-[#FAF6EE]'}`}
+                                style={{ fontFamily: "'Barlow Condensed', system-ui, sans-serif" }}
                             >
-                                Home
-                            </Link>
+                                NASI KUKUS MALEQ
+                            </span>
+                            <span className="text-[0.7rem] font-semibold tracking-[0.14em] uppercase text-[#E8A317] mt-0.5">
+                                EST. KUALA LUMPUR
+                            </span>
+                        </span>
+                    </a>
+
+                    <ul className="hidden md:flex items-center gap-7 list-none m-0 p-0">
+                        <li>
+                            <a
+                                href="/customer/dashboard"
+                                onClick={(e) => handleMeltClick(e, '/customer/dashboard')}
+                                className={`py-1.5 font-extrabold text-[1.05rem] tracking-[0.08em] uppercase transition-colors no-underline ${isHomePage ? linkActive : linkBase}`}
+                                style={{ fontFamily: "'Barlow Condensed', system-ui, sans-serif" }}
+                            >
+                                HOME
+                            </a>
                         </li>
                         <li>
-                            <Link
-                                to="/customer/story"
-                                className={location.pathname === '/customer/story' ? 'font-semibold text-[var(--ink)]' : ''}
+                            <a
+                                href="/customer/story"
+                                onClick={(e) => handleMeltClick(e, '/customer/story')}
+                                className={`py-1.5 font-extrabold text-[1.05rem] tracking-[0.08em] uppercase transition-colors no-underline ${isStoryPage ? linkActive : linkBase}`}
+                                style={{ fontFamily: "'Barlow Condensed', system-ui, sans-serif" }}
                             >
-                                Our story
-                            </Link>
+                                STORY
+                            </a>
                         </li>
                         <li>
                             <Link
                                 to="/track-order"
-                                className={location.pathname.startsWith('/track-order') ? 'font-semibold text-[var(--ink)]' : ''}
+                                className={`py-1.5 font-extrabold text-[1.05rem] tracking-[0.08em] uppercase transition-colors no-underline ${location.pathname.startsWith('/track-order') ? linkActive : linkBase}`}
+                                style={{ fontFamily: "'Barlow Condensed', system-ui, sans-serif" }}
                             >
-                                Track order
+                                TRACK ORDER
                             </Link>
                         </li>
                     </ul>
@@ -107,57 +151,59 @@ export default function Header({ pageTitle = 'Dashboard' }) {
 
                 {/* Right Action Controls */}
                 <div className="flex items-center gap-3">
-                    
-                    {/* Live Cart Button (Preserved original feature and flow) */}
-                    {cartCount > 0 && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setCurrentStep('order');
-                                navigate('/customer/order');
-                            }}
-                            className="btn accent"
-                            aria-label={`View cart with ${cartCount} items`}
-                        >
-                            <svg className="ic w-4 h-4" viewBox="0 0 24 24">
-                                <path d="M4 9h16l-1 11H5L4 9Z" />
-                                <path d="M8 9V6a4 4 0 0 1 8 0v3" />
-                            </svg>
-                            <span>Cart</span>
-                            <span className="w-5 h-5 rounded-full bg-white text-[var(--accent)] font-bold text-xs flex items-center justify-center tabular-num">
-                                {cartCount}
-                            </span>
-                        </button>
-                    )}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setCurrentStep('order');
+                            navigate('/customer/order');
+                        }}
+                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-[3px] border text-[0.98rem] font-extrabold uppercase tracking-[0.06em] transition-colors cursor-pointer ${
+                            isStoryPage
+                                ? 'border-[#261E18]/20 text-[#261E18] hover:border-[#B8431B]'
+                                : 'border-[#FAF6EE]/15 text-[#FAF6EE] hover:border-[#E8A317] hover:bg-[#E8A317]/15'
+                        }`}
+                        style={{ fontFamily: "'Barlow Condensed', system-ui, sans-serif" }}
+                        aria-label={`Open Order Bag with ${cartCount} items`}
+                    >
+                        <span>BAG</span>
+                        <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#D93B18] text-white text-[0.78rem] font-bold flex items-center justify-center tabular-num">
+                            {cartCount}
+                        </span>
+                    </button>
 
-                    {/* Order Online CTA */}
                     <Link
                         to="/customer/order"
                         onClick={() => setCurrentStep('type')}
-                        className="btn primary hidden sm:inline-flex"
+                        className="hidden sm:inline-flex items-center justify-center px-6 py-2.5 rounded-[3px] bg-[#E8A317] hover:bg-[#F2B22B] text-[#141210] text-[1.02rem] font-extrabold uppercase tracking-[0.08em] transition-colors no-underline whitespace-nowrap"
+                        style={{ fontFamily: "'Barlow Condensed', system-ui, sans-serif" }}
                     >
-                        Order online
+                        ORDER NOW
                     </Link>
 
-                    {/* Authenticated Avatar Menu or Sign In Button (Preserved original feature and flow) */}
                     {isAuthenticated ? (
                         <div className="relative">
                             <button
                                 type="button"
                                 onClick={() => setAvatarOpen(!avatarOpen)}
-                                className="flex items-center gap-2 p-1.5 rounded-lg border border-[var(--rule)] bg-white hover:bg-[var(--ground)] transition-colors"
+                                className={`flex items-center gap-2 p-1.5 rounded-lg border transition-colors ${
+                                    isStoryPage
+                                        ? 'border-[#D9CBB5] bg-white hover:bg-[#F3ECE0] text-[#261E18]'
+                                        : 'border-white/15 bg-white/5 hover:bg-white/10 text-white'
+                                }`}
                                 aria-label="Open user menu"
                             >
-                                <span className="w-7 h-7 rounded-md bg-[var(--ink)] text-white text-xs font-semibold flex items-center justify-center uppercase">
+                                <span className={`w-7 h-7 rounded-md text-xs font-semibold flex items-center justify-center uppercase ${
+                                    isStoryPage ? 'bg-[#261E18] text-white' : 'bg-[#E8A317] text-[#141210]'
+                                }`}>
                                     {authLabel.charAt(0)}
                                 </span>
-                                <span className="text-xs font-medium text-[var(--ink)] pr-1 hidden sm:inline">
+                                <span className="text-xs font-medium pr-1 hidden sm:inline">
                                     {authLabel}
                                 </span>
                             </button>
 
                             {avatarOpen && (
-                                <div className="absolute right-0 mt-2 w-52 card p-2 shadow-lg z-50 space-y-1">
+                                <div className="absolute right-0 mt-2 w-52 card p-2 shadow-lg z-50 space-y-1 text-[var(--ink)]">
                                     <div className="px-3 py-2 border-b border-[var(--rule)]">
                                         <p className="text-xs text-[var(--muted)]">Signed in as</p>
                                         <p className="text-xs font-semibold text-[var(--ink)]">{authLabel}</p>
@@ -169,7 +215,7 @@ export default function Header({ pageTitle = 'Dashboard' }) {
                                             onClick={() => setAvatarOpen(false)}
                                             className="block px-3 py-1.5 rounded text-xs font-medium text-[var(--ink)] hover:bg-[var(--ground)]"
                                         >
-                                            Admin POS & Kitchen
+                                            Admin POS &amp; Kitchen
                                         </Link>
                                     )}
 
@@ -204,47 +250,64 @@ export default function Header({ pageTitle = 'Dashboard' }) {
                     ) : (
                         <Link
                             to="/login"
-                            className="btn outline"
+                            className={`inline-flex items-center justify-center h-10 px-4 rounded-lg text-sm font-medium border transition-colors no-underline whitespace-nowrap ${
+                                isStoryPage
+                                    ? 'border-[#CBBBA3] text-[#261E18] hover:bg-[#F3ECE0]'
+                                    : 'border-white/25 text-white hover:bg-white/10'
+                            }`}
                         >
                             Sign in
                         </Link>
                     )}
 
-                    {/* Mobile Menu Toggle */}
                     <button
                         type="button"
                         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                        className="md:hidden p-2 rounded-lg border border-[var(--rule)] text-[var(--ink)]"
+                        className={`md:hidden p-2 rounded-lg border ${
+                            isStoryPage
+                                ? 'border-[#D9CBB5] text-[#261E18]'
+                                : 'border-white/20 text-white'
+                        }`}
                         aria-label="Toggle navigation menu"
                     >
                         <svg className="ic w-5 h-5" viewBox="0 0 24 24">
-                            <path d={mobileMenuOpen ? "M18 6L6 18M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
+                            <path d={mobileMenuOpen ? 'M18 6L6 18M6 6l12 12' : 'M4 6h16M4 12h16M4 18h16'} />
                         </svg>
                     </button>
                 </div>
+                </div>
             </nav>
 
-            {/* Mobile Navigation Drawer */}
             {mobileMenuOpen && (
-                <div className="md:hidden border-b border-[var(--rule)] bg-white px-4 py-3 space-y-2">
-                    <Link
-                        to="/customer/dashboard"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="block px-3 py-2 rounded text-sm font-medium text-[var(--ink)] hover:bg-[var(--ground)]"
+                <div
+                    className={`md:hidden border-b px-4 py-3 space-y-1 ${
+                        isStoryPage
+                            ? 'bg-[#FBF7F0] border-[#E5DAC8] text-[#261E18]'
+                            : 'bg-[#141210] border-white/10 text-white'
+                    }`}
+                >
+                    <a
+                        href="/customer/dashboard"
+                        onClick={(e) => handleMeltClick(e, '/customer/dashboard')}
+                        className={`block px-3 py-2 rounded text-sm font-medium no-underline ${
+                            isHomePage ? 'text-[#E8A317]' : ''
+                        }`}
                     >
                         Home
-                    </Link>
-                    <Link
-                        to="/customer/story"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="block px-3 py-2 rounded text-sm font-medium text-[var(--ink)] hover:bg-[var(--ground)]"
+                    </a>
+                    <a
+                        href="/customer/story"
+                        onClick={(e) => handleMeltClick(e, '/customer/story')}
+                        className={`block px-3 py-2 rounded text-sm font-medium no-underline ${
+                            isStoryPage ? 'text-[#C24100]' : ''
+                        }`}
                     >
                         Our story
-                    </Link>
+                    </a>
                     <Link
                         to="/track-order"
                         onClick={() => setMobileMenuOpen(false)}
-                        className="block px-3 py-2 rounded text-sm font-medium text-[var(--ink)] hover:bg-[var(--ground)]"
+                        className="block px-3 py-2 rounded text-sm font-medium no-underline"
                     >
                         Track order
                     </Link>
@@ -252,7 +315,7 @@ export default function Header({ pageTitle = 'Dashboard' }) {
                         <Link
                             to="/customer/orders"
                             onClick={() => setMobileMenuOpen(false)}
-                            className="block px-3 py-2 rounded text-sm font-medium text-[var(--ink)] hover:bg-[var(--ground)]"
+                            className="block px-3 py-2 rounded text-sm font-medium no-underline"
                         >
                             My Orders
                         </Link>

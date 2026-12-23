@@ -384,22 +384,212 @@ const landingBooleanFields = new Set([
     'showOrderSection', 'showMenuSection', 'showStorySection', 'autoplay',
     'showAnnouncement', 'showHero', 'showStrip', 'showMealPlanner', 'showReservation', 'showVisit'
 ]);
-exports.updateLandingContent = async (req, res) => {
-    const content = req.body;
-    if (!content || typeof content !== 'object' || Array.isArray(content)) return res.status(400).json({ message: 'Invalid landing content' });
+
+const BRAND_TOKEN_KEYS = new Set([
+    'bg', 'surface', 'ink', 'muted', 'accent', 'accentText',
+    'headerBg', 'headerInk', 'fontHeading', 'fontBody',
+    'radius', 'maxWidth', 'sectionGap'
+]);
+
+const CANVAS_BLOCK_TYPES = new Set([
+    'heading_text', 'image', 'slideshow', 'button', 'quote', 'stat_card', 'divider',
+    'dish_spotlight', 'live_menu', 'order_methods', 'reservation_form', 'hours_location', 'announcement',
+    'marquee', 'bento_showcase', 'story_hero', 'story_chapter', 'kitchen_timeline',
+    'kitchen_strip', 'ambience_strip', 'story_note', 'store_footer'
+]);
+
+function isPlainObject(val) {
+    return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+function validateBrandTokens(tokens) {
+    if (!isPlainObject(tokens)) {
+        return { ok: false, message: 'brandTokens must be an object' };
+    }
+    for (const [key, value] of Object.entries(tokens)) {
+        if (!BRAND_TOKEN_KEYS.has(key)) {
+            return { ok: false, message: `Unknown brandToken: ${key}` };
+        }
+        if (typeof value === 'string') {
+            if (value.length > 80) {
+                return { ok: false, message: `brandTokens.${key} exceeds 80 characters` };
+            }
+        } else if (typeof value === 'number') {
+            if (!Number.isFinite(value) || value < 0 || value > 2400) {
+                return { ok: false, message: `brandTokens.${key} must be between 0 and 2400` };
+            }
+        } else {
+            return { ok: false, message: `Invalid type for brandTokens.${key}` };
+        }
+    }
+    return { ok: true };
+}
+
+function validateCanvasDoc(doc, fieldName) {
+    if (!isPlainObject(doc)) {
+        return { ok: false, message: `${fieldName} must be an object` };
+    }
+    if (doc.version !== 1) {
+        return { ok: false, message: `${fieldName}.version must be 1` };
+    }
+    if (typeof doc.useCanvas !== 'boolean') {
+        return { ok: false, message: `${fieldName}.useCanvas must be a boolean` };
+    }
+    if (!Array.isArray(doc.sections)) {
+        return { ok: false, message: `${fieldName}.sections must be an array` };
+    }
+    if (doc.sections.length > 30) {
+        return { ok: false, message: `${fieldName}.sections cannot exceed 30 sections` };
+    }
+
+    for (let i = 0; i < doc.sections.length; i++) {
+        const sec = doc.sections[i];
+        const prefix = `${fieldName}.sections[${i}]`;
+        if (!isPlainObject(sec)) {
+            return { ok: false, message: `${prefix} must be an object` };
+        }
+        if (typeof sec.id !== 'string' || !sec.id.trim()) {
+            return { ok: false, message: `${prefix}.id must be a non-empty string` };
+        }
+        if (typeof sec.name !== 'string') {
+            return { ok: false, message: `${prefix}.name must be a string` };
+        }
+        if (typeof sec.visible !== 'boolean') {
+            return { ok: false, message: `${prefix}.visible must be a boolean` };
+        }
+        if (sec.bgType !== undefined && !['solid', 'image', 'gradient'].includes(sec.bgType)) {
+            return { ok: false, message: `${prefix}.bgType is invalid` };
+        }
+        if (sec.bgColor !== undefined && typeof sec.bgColor !== 'string') {
+            return { ok: false, message: `${prefix}.bgColor must be a string` };
+        }
+        if (sec.bgGradient !== undefined && typeof sec.bgGradient !== 'string') {
+            return { ok: false, message: `${prefix}.bgGradient must be a string` };
+        }
+        if (sec.bgImage !== undefined && typeof sec.bgImage !== 'string') {
+            return { ok: false, message: `${prefix}.bgImage must be a string` };
+        }
+        if (sec.overlayOpacity !== undefined && (typeof sec.overlayOpacity !== 'number' || !Number.isFinite(sec.overlayOpacity) || sec.overlayOpacity < 0 || sec.overlayOpacity > 1)) {
+            return { ok: false, message: `${prefix}.overlayOpacity must be between 0 and 1` };
+        }
+        if (sec.textTone !== undefined && !['auto', 'light', 'dark'].includes(sec.textTone)) {
+            return { ok: false, message: `${prefix}.textTone is invalid` };
+        }
+        if (sec.paddingY !== undefined && (typeof sec.paddingY !== 'number' || !Number.isFinite(sec.paddingY) || sec.paddingY < 0 || sec.paddingY > 300)) {
+            return { ok: false, message: `${prefix}.paddingY must be between 0 and 300` };
+        }
+        if (sec.minHeight !== undefined && (typeof sec.minHeight !== 'number' || !Number.isFinite(sec.minHeight) || sec.minHeight < 0 || sec.minHeight > 2000)) {
+            return { ok: false, message: `${prefix}.minHeight must be between 0 and 2000` };
+        }
+        if (sec.fullBleed !== undefined && typeof sec.fullBleed !== 'boolean') {
+            return { ok: false, message: `${prefix}.fullBleed must be a boolean` };
+        }
+        if (sec.rowHeight !== undefined && (typeof sec.rowHeight !== 'number' || !Number.isFinite(sec.rowHeight) || sec.rowHeight < 20 || sec.rowHeight > 200)) {
+            return { ok: false, message: `${prefix}.rowHeight must be between 20 and 200` };
+        }
+        if (sec.compactMode !== undefined && !['free', 'vertical'].includes(sec.compactMode)) {
+            return { ok: false, message: `${prefix}.compactMode is invalid` };
+        }
+
+        if (!Array.isArray(sec.blocks)) {
+            return { ok: false, message: `${prefix}.blocks must be an array` };
+        }
+        if (sec.blocks.length > 40) {
+            return { ok: false, message: `${prefix}.blocks cannot exceed 40 blocks` };
+        }
+
+        for (let j = 0; j < sec.blocks.length; j++) {
+            const blk = sec.blocks[j];
+            const bPrefix = `${prefix}.blocks[${j}]`;
+            if (!isPlainObject(blk)) {
+                return { ok: false, message: `${bPrefix} must be an object` };
+            }
+            if (typeof blk.id !== 'string' || !blk.id.trim()) {
+                return { ok: false, message: `${bPrefix}.id must be a non-empty string` };
+            }
+            if (typeof blk.type !== 'string' || !CANVAS_BLOCK_TYPES.has(blk.type)) {
+                return { ok: false, message: `${bPrefix}.type is invalid` };
+            }
+            if (!Number.isInteger(blk.x) || blk.x < 0 || blk.x > 11) {
+                return { ok: false, message: `${bPrefix}.x must be an integer between 0 and 11` };
+            }
+            if (!Number.isInteger(blk.y) || blk.y < 0 || blk.y > 300) {
+                return { ok: false, message: `${bPrefix}.y must be an integer between 0 and 300` };
+            }
+            if (!Number.isInteger(blk.w) || blk.w < 1 || blk.w > 12) {
+                return { ok: false, message: `${bPrefix}.w must be an integer between 1 and 12` };
+            }
+            if (!Number.isInteger(blk.h) || blk.h < 1 || blk.h > 80) {
+                return { ok: false, message: `${bPrefix}.h must be an integer between 1 and 80` };
+            }
+            if (blk.x + blk.w > 12) {
+                return { ok: false, message: `${bPrefix} exceeds 12-column grid (x + w <= 12)` };
+            }
+            if (!isPlainObject(blk.props)) {
+                return { ok: false, message: `${bPrefix}.props must be an object` };
+            }
+        }
+    }
+
+    return { ok: true };
+}
+
+function validateCanvasPayload(content) {
+    if (!isPlainObject(content)) {
+        return { ok: false, message: 'Invalid landing content' };
+    }
+    const serialized = JSON.stringify(content);
+    if (serialized.length > 250000) {
+        return { ok: false, message: 'Landing content payload exceeds 250KB limit' };
+    }
     for (const [key, value] of Object.entries(content)) {
         if (landingTextFields.has(key)) {
-            if (typeof value !== 'string' || !value.trim() || value.length > 600) return res.status(400).json({ message: `Invalid ${key}` });
+            if (typeof value !== 'string' || !value.trim() || value.length > 600) {
+                return { ok: false, message: `Invalid ${key}` };
+            }
         } else if (landingBooleanFields.has(key)) {
-            if (typeof value !== 'boolean') return res.status(400).json({ message: `Invalid ${key}` });
+            if (typeof value !== 'boolean') {
+                return { ok: false, message: `Invalid ${key}` };
+            }
         } else if (key === 'slideSeconds') {
-            if (!Number.isInteger(value) || value < 3 || value > 30) return res.status(400).json({ message: 'Slide duration must be between 3 and 30 seconds' });
-        } else return res.status(400).json({ message: `Unknown setting: ${key}` });
+            if (!Number.isInteger(value) || value < 3 || value > 30) {
+                return { ok: false, message: 'Slide duration must be between 3 and 30 seconds' };
+            }
+        } else if (key === 'brandTokens') {
+            const check = validateBrandTokens(value);
+            if (!check.ok) return check;
+        } else if (key === 'homeCanvas' || key === 'storyCanvas') {
+            const check = validateCanvasDoc(value, key);
+            if (!check.ok) return check;
+        } else {
+            return { ok: false, message: `Unknown setting: ${key}` };
+        }
+    }
+    return { ok: true };
+}
+
+exports.validateCanvasPayload = validateCanvasPayload;
+
+exports.updateLandingContent = async (req, res) => {
+    const content = req.body;
+    const validation = validateCanvasPayload(content);
+    if (!validation.ok) {
+        return res.status(400).json({ message: validation.message });
     }
     try {
         await db.query('INSERT INTO dashboard_landing_content (id, content_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE content_json = VALUES(content_json)', [JSON.stringify(content)]);
         res.json({ message: 'Landing page settings saved' });
     } catch (error) { console.error('Failed to save landing content:', error); res.status(500).json({ message: 'Failed to save landing page settings' }); }
+};
+
+exports.uploadCanvasAsset = async (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({ success: false, message: 'Image file is required' });
+    }
+    return res.status(201).json({
+        success: true,
+        url: `/uploads/${req.file.filename}`
+    });
 };
 
 // ==================== GET ALL DASHBOARD CONFIG (for customers) ====================

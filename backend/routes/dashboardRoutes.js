@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
-const { verifyToken } = require('../middleware/authMiddleware');
+const { requirePermission } = require('../middleware/authMiddleware');
 const dashboardConfigController = require('../controllers/dashboardConfigController');
 
 // Configure multer for file uploads
@@ -37,24 +37,25 @@ router.get('/config', dashboardConfigController.getDashboardConfig);
 
 // ==================== ADMIN ENDPOINTS (Protected) ====================
 
-router.put('/landing', verifyToken(['admin', 'superadmin']), dashboardConfigController.updateLandingContent);
+router.put('/landing', requirePermission('designer:manage'), dashboardConfigController.updateLandingContent);
+router.post('/upload', requirePermission('designer:manage'), upload.single('image'), dashboardConfigController.uploadCanvasAsset);
 
 // Slideshow Images
-router.get('/slideshow', verifyToken(['admin', 'superadmin']), dashboardConfigController.getSlideshowImages);
-router.get('/slideshow-mode', verifyToken(['admin', 'superadmin']), dashboardConfigController.getSlideshowMode);
-router.put('/slideshow-mode', verifyToken(['admin', 'superadmin']), dashboardConfigController.updateSlideshowMode);
-router.post('/slideshow', verifyToken(['admin', 'superadmin']), upload.single('image'), dashboardConfigController.addSlideshowImage);
-router.put('/slideshow/:id', verifyToken(['admin', 'superadmin']), dashboardConfigController.updateSlideshowImage);
-router.delete('/slideshow/:id', verifyToken(['admin', 'superadmin']), dashboardConfigController.deleteSlideshowImage);
+router.get('/slideshow', requirePermission('designer:view', 'designer:manage'), dashboardConfigController.getSlideshowImages);
+router.get('/slideshow-mode', requirePermission('designer:view', 'designer:manage'), dashboardConfigController.getSlideshowMode);
+router.put('/slideshow-mode', requirePermission('designer:manage'), dashboardConfigController.updateSlideshowMode);
+router.post('/slideshow', requirePermission('designer:manage'), upload.single('image'), dashboardConfigController.addSlideshowImage);
+router.put('/slideshow/:id', requirePermission('designer:manage'), dashboardConfigController.updateSlideshowImage);
+router.delete('/slideshow/:id', requirePermission('designer:manage'), dashboardConfigController.deleteSlideshowImage);
 
 // Featured Items
-router.get('/featured', verifyToken(['admin', 'superadmin']), dashboardConfigController.getFeaturedItems);
-router.post('/featured', verifyToken(['admin', 'superadmin']), dashboardConfigController.addFeaturedItem);
-router.put('/featured/:id', verifyToken(['admin', 'superadmin']), dashboardConfigController.updateFeaturedItem);
-router.delete('/featured/:id', verifyToken(['admin', 'superadmin']), dashboardConfigController.removeFeaturedItem);
+router.get('/featured', requirePermission('designer:view', 'designer:manage'), dashboardConfigController.getFeaturedItems);
+router.post('/featured', requirePermission('designer:manage'), dashboardConfigController.addFeaturedItem);
+router.put('/featured/:id', requirePermission('designer:manage'), dashboardConfigController.updateFeaturedItem);
+router.delete('/featured/:id', requirePermission('designer:manage'), dashboardConfigController.removeFeaturedItem);
 
 // Company Story
-router.get('/story', verifyToken(['admin', 'superadmin']), dashboardConfigController.getCompanyStory);
-router.put('/story', verifyToken(['admin', 'superadmin']), upload.single('image'), dashboardConfigController.updateCompanyStory);
+router.get('/story', requirePermission('designer:view', 'designer:manage'), dashboardConfigController.getCompanyStory);
+router.put('/story', requirePermission('designer:manage'), upload.single('image'), dashboardConfigController.updateCompanyStory);
 
 module.exports = router;

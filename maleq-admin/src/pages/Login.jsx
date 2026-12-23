@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from '../context/AuthContext';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -11,6 +12,7 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
     const navigate = useNavigate();
+    const { setSession } = useAuth();
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -19,15 +21,35 @@ export default function Login() {
 
         try {
             const response = await axios.post(`${API_BASE}/api/auth/login`, { email, password });
-            const { accessToken, role } = response.data;
-            
+            const { accessToken, role, permissions = [], fullName = '', user } = response.data;
+            const resolvedFullName = fullName || user?.fullName || user?.full_name || '';
+            const resolvedPermissions = Array.isArray(permissions)
+                ? permissions
+                : Array.isArray(user?.permissions)
+                  ? user.permissions
+                  : [];
+
             localStorage.setItem('accessToken', accessToken);
             localStorage.setItem('token', accessToken);
             localStorage.setItem('role', role);
+            localStorage.setItem('permissions', JSON.stringify(resolvedPermissions));
+            if (resolvedFullName) {
+                localStorage.setItem('fullName', resolvedFullName);
+            }
+
+            setSession({
+                accessToken,
+                id: user?.id ?? response.data?.id ?? null,
+                email: user?.email ?? email,
+                fullName: resolvedFullName,
+                role,
+                groups: user?.groups ?? response.data?.groups ?? [],
+                permissions: resolvedPermissions,
+            });
 
             if (role === 'superadmin') {
                 navigate('/superadmin/dashboard');
-            } else if (role === 'admin') {
+            } else if (role === 'admin' || role === 'staff') {
                 navigate('/admin/dashboard');
             } else if (role === 'customer') {
                 navigate('/customer/dashboard');
@@ -35,7 +57,16 @@ export default function Login() {
                 setErrorMessage('Unrecognized account role. Please contact support.');
             }
         } catch (error) {
-            setErrorMessage(error.response?.data?.message || 'Invalid email or password. Please try again.');
+            if (!error.response) {
+                setErrorMessage(`Cannot reach backend API (${API_BASE}). Restart 'make dev' and try again.`);
+            } else {
+                setErrorMessage(
+                    error.response?.data?.message ||
+                    (error.response.status === 401
+                        ? 'Invalid email or password. Please try again.'
+                        : `Sign-in failed (HTTP ${error.response.status}). Ensure backend is running on ${API_BASE}.`)
+                );
+            }
         } finally {
             setLoading(false);
         }

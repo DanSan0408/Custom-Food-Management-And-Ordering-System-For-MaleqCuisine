@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const base = process.env.TEST_API_BASE || 'http://127.0.0.1:5000';
+const base = process.env.TEST_API_BASE || 'http://127.0.0.1:5001';
 const request = async (path, options = {}) => {
     const response = await fetch(`${base}${path}`, options);
     const text = await response.text();

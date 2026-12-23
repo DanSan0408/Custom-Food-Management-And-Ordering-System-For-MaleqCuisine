@@ -2,9 +2,10 @@ const express = require('express');
 const router = express.Router();
 const paymentController = require('../controllers/paymentController');
 const billplz = require('../controllers/billplzController');
+const { requirePermission } = require('../middleware/authMiddleware');
 router.post('/billplz/callback', express.urlencoded({ extended: false, limit: '32kb' }), billplz.callback);
 router.post('/billplz/create', billplz.createBill);
-const { verifyToken } = require('../middleware/authMiddleware');
+router.post('/billplz/reconcile/:orderId', requirePermission('payment:verify'), billplz.reconcileAttempt);
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -42,13 +43,13 @@ const authorizeReceipt = async (req, res, next) => {
 
 // Payment Settings
 router.get('/settings', paymentController.getPaymentSettings);
-router.put('/settings', verifyToken(['superadmin', 'admin']), upload.single('image'), paymentController.updatePaymentSettings);
+router.put('/settings', requirePermission('payment:settings'), upload.single('image'), paymentController.updatePaymentSettings);
 
 // Orders Payment Verification
-router.get('/orders/pending-verifications', verifyToken(['superadmin', 'admin']), paymentController.getPendingVerifications);
-router.get('/orders/logs', verifyToken(['superadmin', 'admin']), paymentController.getPaymentLogs);
+router.get('/orders/pending-verifications', requirePermission('payment:view', 'payment:verify'), paymentController.getPendingVerifications);
+router.get('/orders/logs', requirePermission('payment:view', 'payment:verify'), paymentController.getPaymentLogs);
 router.post('/orders/:orderId/receipt', authorizeReceipt, receiptUpload.single('receipt'), paymentController.uploadReceipt);
-router.get('/orders/:orderId/receipt', verifyToken(['superadmin', 'admin']), paymentController.getReceipt);
-router.put('/orders/:orderId/verify-payment', verifyToken(['superadmin', 'admin']), paymentController.verifyPayment);
+router.get('/orders/:orderId/receipt', requirePermission('payment:view', 'payment:verify'), paymentController.getReceipt);
+router.put('/orders/:orderId/verify-payment', requirePermission('payment:verify'), paymentController.verifyPayment);
 
 module.exports = router;

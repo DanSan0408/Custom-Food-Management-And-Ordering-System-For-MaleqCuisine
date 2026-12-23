@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { OrderContext } from '../context/orderContextValue';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
 
 const getCartImageUrl = (path) => {
     if (!path) return '';

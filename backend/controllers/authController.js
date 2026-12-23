@@ -1,6 +1,7 @@
 const pool = require('../config/db');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { getUserAccess } = require('../middleware/authMiddleware');
 
 const signAccessToken = (user) => jwt.sign(
     { id: user.id, role: user.role },
@@ -24,19 +25,47 @@ exports.login = async (req, res) => {
         }
 
         const user = users[0];
+        if (user.is_active === 0 || user.is_active === false) {
+            return res.status(403).json({ message: 'Account is deactivated. Contact an administrator.' });
+        }
+
         const passwordIsValid = bcrypt.compareSync(password, user.password);
 
         if (!passwordIsValid) {
             return res.status(401).json({ message: 'Invalid email or password.' });
         }
 
+        const access = await getUserAccess(user.id, user.role);
         const token = signAccessToken(user);
 
         res.status(200).json({
             id: user.id,
             email: user.email,
+            fullName: user.full_name || '',
             role: user.role,
+            groups: access ? access.groups : [],
+            permissions: access ? access.permissions : [],
             accessToken: token
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+exports.me = async (req, res) => {
+    try {
+        const access = await getUserAccess(req.userId, req.userRole);
+        if (!access) {
+            return res.status(403).json({ message: 'Account inactive or not found' });
+        }
+
+        res.status(200).json({
+            id: access.user.id,
+            email: access.user.email,
+            fullName: access.user.full_name || '',
+            role: access.user.role,
+            groups: access.groups,
+            permissions: access.permissions
         });
     } catch (error) {
         res.status(500).json({ message: error.message });
